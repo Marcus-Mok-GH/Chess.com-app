@@ -38,6 +38,12 @@
 - The mirror phase answers from pure logic without consulting the engine, and both phases keep working on deployments where Stockfish is unavailable.
 - Mimic announces the switch to your style once per game, with new mirror and style-shift banter translated into all six locales.
 
+[2026-11-28] - First-visit onboarding tour
+
+- Added a three-step welcome tour for signed-in players: what PlayChess is, how to play (bots and ranked online), and where training lives (puzzles, openings, game review, clubs).
+- The tour shows once per browser, right after signing in and choosing a username, and never on the auth or legal pages. Skip and completion both remember the dismissal, so it never nags twice.
+- The final step's button drops players straight on the play page. Copy goes through i18n as usual; unsupported locales read the English source.
+
 [2026-11-10] - Simplified shared frontend helpers
 
 - Consolidated the bot-game and online-game colour-choice logic into one helper, preserving the same direct selections and random fallback.

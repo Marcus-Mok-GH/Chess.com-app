@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PollinationsCoachGate } from '../App';
+import { setOnboardingActive } from '../utils/onboardingBus';
 
 const mockUseUser = vi.fn();
 
@@ -68,6 +69,30 @@ describe('PollinationsCoachGate', () => {
     renderGate();
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it('holds the prompt while the onboarding tour is up, then shows it', async () => {
+    mockUseUser.mockReturnValue({
+      user: { username: 'magnus' },
+      token: 'test-token',
+      isLoggedIn: true,
+      isLoading: false,
+    });
+    setOnboardingActive(true);
+    renderGate();
+
+    // While the tour is up, the coach prompt must stay hidden.
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    // Once the tour is dismissed, the prompt appears.
+    act(() => {
+      setOnboardingActive(false);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toBeDefined();
     });
   });
 });
