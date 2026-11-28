@@ -84,7 +84,6 @@ describe('puzzle API authentication', () => {
     ['GET', '/stats'],
     ['GET', '/stats/user'],
     ['PUT', '/stats/user'],
-    ['GET', '/lesson?lesson=pins'],
     ['GET', '/base'],
     ['POST', '/ai'],
     ['POST', '/stockfish'],
@@ -112,6 +111,19 @@ describe('puzzle API authentication', () => {
     expect(res.status).toBe(401);
     expect(res.body.error.message).toBe('Session expired.');
     expect(res.body.puzzle).toBeUndefined();
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('serves a lesson puzzle to a guest without a session or quota charge', async () => {
+    const res = await loopback(app, 'GET', '/api/puzzles/lesson?lesson=pins&seed=42', {});
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.puzzle.fen).toBeTruthy();
+    expect(res.body.puzzle.solution).toBeTruthy();
+    // Guests have no account to count against: usage is null, not a 402.
+    expect(res.body.usage).toBeNull();
+    expect(sessionQuery).not.toHaveBeenCalled();
     expect(query).not.toHaveBeenCalled();
   });
 });

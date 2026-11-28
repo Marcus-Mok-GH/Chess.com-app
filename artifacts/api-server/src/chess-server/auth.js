@@ -59,6 +59,30 @@ export async function requireSession(req, res, next) {
   }
 }
 
+/**
+ * Like requireSession, but a missing credential means "guest", not an error:
+ * the request proceeds with `req.userId` unset. A credential that IS
+ * presented must still be valid — an expired or unknown token is a 401,
+ * never a silent downgrade to guest, so a signed-in player whose session
+ * lapsed is told to sign in again instead of playing anonymously.
+ *
+ * Used by guest-playable endpoints (lesson puzzles) where an account adds
+ * quota and saved progress but is not required to play.
+ */
+export async function optionalSession(req, res, next) {
+  const token = getSessionToken(req);
+  if (!token) return next();
+  try {
+    const userId = await validateSession(token);
+    if (!userId) return res.status(401).json({ error: { message: 'Session expired.' } });
+    req.userId = String(userId);
+    next();
+  } catch (error) {
+    console.error('[Auth] session middleware failed:', error?.message || error);
+    return res.status(503).json({ error: { message: 'Session store temporarily unavailable.' } });
+  }
+}
+
 function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }

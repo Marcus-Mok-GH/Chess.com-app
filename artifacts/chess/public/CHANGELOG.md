@@ -1,3 +1,8 @@
+[2026-11-28] - Puzzles are playable without an account
+
+- Visitors can now play puzzles straight away: opening Puzzles no longer asks for an email first. The board, lesson scheme, hints, and the daily puzzle all work signed-out (session-only stats, device-local streak); signing in only saves solved counts, streaks, and puzzle rating to the account. The landing page's Puzzles links now lead to a playable board instead of the sign-in wall.
+- The lesson-puzzle endpoint serves guests without a quota charge (`usage: null`); stats, usage, and streak endpoints stay account-only, and an expired session still asks the player to sign in again rather than silently playing as a guest.
+
 [2026-11-28] - Simpler PlayChess landing page
 
 - Replaced the large Bots, Puzzles, and Archive previews with three compact links. The interactive hero, navigation, and live stats remain, while the repeated sign-up and play sections and placeholder social links are gone.

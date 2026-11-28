@@ -240,7 +240,13 @@ export default function DailyPuzzleStreak({ compact = false, linkToPuzzles = fal
       navigate("/puzzles");
       return;
     }
-    if (!isLoggedIn || openingBoard) return;
+    if (openingBoard) return;
+    // Guests play the device-local daily puzzle (generated on the device, no
+    // server round-trip), so the board opens immediately without a session.
+    if (!isLoggedIn) {
+      setShowBoard(true);
+      return;
+    }
 
     setOpeningBoard(true);
     setOpenFailed(false);
@@ -353,7 +359,7 @@ export default function DailyPuzzleStreak({ compact = false, linkToPuzzles = fal
               <button
                 className="daily-puzzle-solve-btn"
                 onClick={openDailyPuzzle}
-                disabled={openingBoard || (!linkToPuzzles && !isLoggedIn)}
+                disabled={openingBoard}
               >
                 <Flame size={18} />
                 {t("Solve Today's Puzzle")}</button>

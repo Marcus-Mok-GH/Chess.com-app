@@ -41,15 +41,24 @@ beforeEach(() => {
 });
 
 describe('Puzzle page server-side rendering', () => {
-  it.each(['/puzzles', '/puzzles?lesson=forks', '/lessons?lesson=forks'])(
-    'does not render a playable puzzle or embed its solution for guests at %s',
+  it.each(['/puzzles', '/puzzles?lesson=forks'])(
+    'renders a playable puzzle for guests at %s (no account needed to play)',
     async (url) => {
       const html = await render(url);
-      expect(html).not.toContain('puzzles-page');
-      expect(html).not.toContain('/custom-pieces/');
-      expect(extractInitialPuzzle(html)).toBeNull();
+      expect(html).toContain('puzzles-page');
+      expect(html).toContain('/custom-pieces/');
+      const payload = extractInitialPuzzle(html);
+      expect(payload).toBeTruthy();
+      const chess = new Chess(payload.puzzle.fen);
+      expect(chess.move(payload.puzzle.solution)).toBeTruthy();
     },
   );
+
+  it('redirects /lessons without embedding a puzzle payload', async () => {
+    const html = await render('/lessons?lesson=forks');
+    expect(html).not.toContain('puzzles-page');
+    expect(extractInitialPuzzle(html)).toBeNull();
+  });
 
   it('serves a fully rendered puzzle board with an adoptable payload on /puzzles', async () => {
     const startedAt = Date.now();

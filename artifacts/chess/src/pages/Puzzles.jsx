@@ -429,8 +429,11 @@ export default function Puzzles() {
   }, [isLoggedIn]);
 
   // Load the allowance up front so a player who is already out of puzzles sees
-  // the paywall instead of briefly getting another board.
+  // the paywall instead of briefly getting another board. Guests have no
+  // allowance to load (the endpoint is account-only and would 401), so the
+  // request is skipped entirely — guest play is unlimited and session-only.
   useEffect(() => {
+    if (!isLoggedIn) return undefined;
     let cancelled = false;
     api
       .getPuzzleUsage()
@@ -451,6 +454,9 @@ export default function Puzzles() {
   }, [isLoggedIn]);
 
   function persistPuzzleStats(stats) {
+    // Guests keep session-only counters; there is no account row to save to
+    // (and the endpoint would 401), so the write is skipped entirely.
+    if (!isLoggedIn) return;
     api
       .savePuzzleStats(stats)
       .catch((error) => {

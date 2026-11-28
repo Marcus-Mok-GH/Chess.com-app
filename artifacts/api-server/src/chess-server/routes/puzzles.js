@@ -7,7 +7,7 @@ import { Router } from 'express';
 import { Chess } from 'chess.js';
 import puzzleService from '../services/puzzleService.js';
 import puzzleStatsService from '../services/puzzleStatsService.js';
-import { requireSession } from '../auth.js';
+import { optionalSession, requireSession } from '../auth.js';
 import { LESSON_CATALOG, getLessonById } from '../lessons/lessonCatalog.js';
 import {
   buildLessonPuzzle,
@@ -20,7 +20,13 @@ import { consumePuzzle, getUsage } from '../services/puzzleQuota.js';
 import { getStreak, recordSolve } from '../services/puzzleStreakService.js';
 
 const router = Router();
-router.use(requireSession);
+// Lesson puzzles are guest-playable: a visitor gets a board without an
+// account (no quota charge, `usage: null`). Everything else on this router
+// (stats, usage, streaks, generation) stays account-only.
+router.use((req, res, next) => {
+  if (req.method === 'GET' && req.path === '/lesson') return optionalSession(req, res, next);
+  return requireSession(req, res, next);
+});
 
 // Generating a lesson puzzle is real CPU work (~170ms),
 // so it is rate limited per IP: one puzzle per second sustained is far above
@@ -391,7 +397,9 @@ router.get('/lesson', lessonPuzzleRateLimit, async (req, res) => {
     // Free players get three puzzles a day; subscribers and reviewers are
     // unlimited. Charged only once a puzzle actually exists, so a bad request
     // or a generator failure never costs the player one of their three.
-    const usage = await chargeDailyPuzzle(req.userId, res);
+    // Guests (no session) play without a quota: `usage: null` tells the
+    // client there is nothing to count down.
+    const usage = req.userId ? await chargeDailyPuzzle(req.userId, res) : null;
     if (usage === false) return;
 
     // Fresh position per request (and, with a seed, deterministic).

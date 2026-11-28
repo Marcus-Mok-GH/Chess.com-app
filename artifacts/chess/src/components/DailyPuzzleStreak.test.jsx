@@ -352,7 +352,7 @@ describe('DailyPuzzleStreak persistence', () => {
       });
     });
 
-    it('does not start a daily puzzle or record a solve for a guest', async () => {
+    it('opens the inline board for a guest without touching account endpoints', async () => {
       mockUserGuest();
 
       const { default: DailyPuzzleStreak } = await import('./DailyPuzzleStreak');
@@ -366,7 +366,9 @@ describe('DailyPuzzleStreak persistence', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /Solve Today's Puzzle/i }));
 
-      expect(screen.queryByTestId('solve-c3c4')).toBeNull();
+      // Guests play the device-local daily puzzle: the board opens immediately
+      // with no session check and no account API calls.
+      expect(screen.getByTestId('solve-c3c4')).toBeTruthy();
       expect(loadStreakData(null).completedToday).toBe(false);
       expect(api.getPuzzleStreak).not.toHaveBeenCalled();
       expect(api.recordPuzzleStreak).not.toHaveBeenCalled();
