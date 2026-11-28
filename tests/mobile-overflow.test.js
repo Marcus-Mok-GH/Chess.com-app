@@ -119,6 +119,28 @@ describe.skipIf(!hasBuild || !hasVite || !browserAvailable)('mobile layout overf
   });
 
   for (const viewport of VIEWPORTS) {
+    it(`dismisses the landing menu with the X and backdrop at ${viewport.width}px`, async () => {
+      const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+      try {
+        const page = await context.newPage();
+        await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+        const toggle = page.locator('.landing-burger');
+        await toggle.tap();
+        expect(await toggle.getAttribute('aria-expanded')).toBe('true');
+        await page.waitForFunction(() => !document.querySelector('.landing-sidebar').getAnimations().length);
+        await toggle.tap();
+        expect(await toggle.getAttribute('aria-expanded')).toBe('false');
+
+        await toggle.tap();
+        expect(await toggle.getAttribute('aria-expanded')).toBe('true');
+        await page.touchscreen.tap(viewport.width - 14, viewport.height / 2);
+        expect(await toggle.getAttribute('aria-expanded')).toBe('false');
+        expect(new URL(page.url()).pathname).toBe('/');
+      } finally {
+        await context.close();
+      }
+    });
+
     it(`keeps every shell route within the viewport at ${viewport.width}x${viewport.height}`, async () => {
       const context = await browser.newContext({
         viewport,
