@@ -564,6 +564,14 @@
     display: inline-flex;
   }
 
+  .landing.nav-open .landing-burger {
+    z-index: 46;
+  }
+
+  .landing.nav-open .landing-sidebar .sidebar-logo {
+    padding-left: max(54px, calc(var(--safe-left) + 48px));
+  }
+
   .landing-main {
     width: 100%;
     margin-left: 0;

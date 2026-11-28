@@ -93,4 +93,9 @@ describe.each(SUPPORTED_LOCALES.map((locale) => locale.code))('%s catalog', (cod
   it('keeps every interface string translated', { skip: isEnglish }, () => {
     expect(catalog.Play).not.toBe('Play');
   });
+
+  it.each(['Create an account', 'Cheating & Fair Play'])('provides a localized value for "%s"', (key) => {
+    expect(catalog[key]).toBeTruthy();
+    if (!isEnglish) expect(translate(code, key)).not.toBe(key);
+  });
 });
