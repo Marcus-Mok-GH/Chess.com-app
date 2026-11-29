@@ -38,6 +38,7 @@ const DEFAULT_TEST_SETTINGS = {
   language: 'en',
   showCoordinates: true,
   highlightMoves: true,
+  enableDrawing: true,
   boardTheme: 'green',
   pieceSet: 'default',
   autoQueen: true,
@@ -170,6 +171,9 @@ describe('Settings page', () => {
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Enable Premoves' }));
     expect(updateSettings).toHaveBeenCalledWith({ enablePremoves: false });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Board Drawing' }));
+    expect(updateSettings).toHaveBeenCalledWith({ enableDrawing: false });
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Haptic Feedback' }));
     expect(updateSettings).toHaveBeenCalledWith({ hapticEnabled: false });

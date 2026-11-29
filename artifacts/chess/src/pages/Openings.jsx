@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, Search, ArrowLeft, Loader2, ChevronRight } from 'lucide-react';
 import ChessBoard from '../components/ChessBoard';
 import api from '../services/api';
+import { useSettings } from '../contexts/SettingsContext';
 import './Openings.css';
 import { useT } from '../i18n/I18nContext';
 import { formatNumber, getActiveLocale } from '../i18n/translate';
@@ -22,6 +23,7 @@ function statsTotal(stats) {
 
 export default function Openings() {
   const t = useT();
+  const { settings } = useSettings();
   const [roots, setRoots] = useState([]);
   const [rootsLoading, setRootsLoading] = useState(true);
   const [path, setPath] = useState([]);
@@ -198,6 +200,7 @@ export default function Openings() {
                 canDragPiece={() => false}
                 boardOrientation={sideToMove(currentFen)}
                 boardTheme="green"
+                enableDrawing={settings.enableDrawing}
                 showCoordinates
               />
               <div className="openings-position-label">

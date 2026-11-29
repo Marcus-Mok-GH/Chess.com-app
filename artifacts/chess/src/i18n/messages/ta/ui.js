@@ -199,6 +199,8 @@ const ui = {
   "Haptic Feedback": "தொடு அதிர்வு",
   "Help us improve your chess experience": "உங்கள் சதுரங்க அனுபவத்தை மேம்படுத்த உதவுங்கள்",
   "Highlight Legal Moves": "சட்டபூர்வ நகர்வுகளை முன்னிலைப்படுத்து",
+  "Board Drawing": "பலகை குறியீடு",
+  "Right-click or right-drag to circle squares and draw arrows": "கட்டங்களை வட்டமிட வலது கிளிக் செய்யவும், அம்புகளை வரைய வலது கிளிக்குடன் இழுக்கவும்",
   "Highlight Moves": "நகர்வுகளை முன்னிலைப்படுத்து",
   "Hint": "குறிப்பு",
   "Home": "முகப்பு",

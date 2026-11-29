@@ -549,6 +549,20 @@ export default function Settings() {
             />
           </SettingRow>
 
+          <SettingRow
+            id="setting-drawing"
+            icon={Crosshair}
+            label={t("Board Drawing")}
+            desc={t("Right-click or right-drag to circle squares and draw arrows")}
+          >
+            <Toggle
+              id="setting-drawing"
+              label={t("Board Drawing")}
+              checked={settings.enableDrawing}
+              onChange={(v) => updateSettings({ enableDrawing: v })}
+            />
+          </SettingRow>
+
           <div className="setting-item">
             <div className="setting-info">
               <div className="setting-title">

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { api } from '../services/api'
 import { useNavigate, Link } from 'react-router-dom'
 import { useUser } from '../contexts/UserContext'
+import { useSettings } from '../contexts/SettingsContext'
 import { getActiveLocale } from '../i18n/translate'
 import ChessBoard from '../components/ChessBoard'
 import { Chess } from 'chess.js'
@@ -95,6 +96,7 @@ export default function Landing() {
   }).split(HERO_RANK_SLOT);
   const navigate = useNavigate()
   const { isLoggedIn } = useUser()
+  const { settings } = useSettings()
   const [stats, setStats] = useState({
     registeredPlayers: 0,
     gamesRecorded: 0,
@@ -285,6 +287,7 @@ export default function Landing() {
                 customSquareStyles={demoSquareStyles}
                 showCoordinates={false}
                 boardTheme="green"
+                enableDrawing={settings.enableDrawing}
               />
             </div>
             <div className="hero-board-live">

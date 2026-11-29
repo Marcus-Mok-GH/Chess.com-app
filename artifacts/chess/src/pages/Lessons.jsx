@@ -21,6 +21,7 @@ import api from "../services/api";
 import { tNow } from "../i18n/translate";
 import "./Lessons.css";
 import { useT } from '../i18n/I18nContext';
+import { useSettings } from '../contexts/SettingsContext';
 
 function difficultyLabel(difficulty) {
   return tNow(difficulty === "beginner" ? "Beginner" : "Intermediate");
@@ -244,6 +245,7 @@ function LessonGroup({ title, icon, lessons, progress, onSelect }) {
 
 function LessonDetail({ lesson, completed, saving, onBack, onToggleComplete, onPractice }) {
   const t = useT();
+  const { settings } = useSettings();
   const paragraphs = getLessonParagraphs(lesson);
   const fen = exampleFenFor(lesson);
 
@@ -287,7 +289,7 @@ function LessonDetail({ lesson, completed, saving, onBack, onToggleComplete, onP
           <aside className="lesson-example">
             {fen && (
               <div className="lesson-example-board">
-                <ChessBoard position={fen} boardOrientation="white" boardTheme="green" />
+                <ChessBoard position={fen} boardOrientation="white" boardTheme="green" enableDrawing={settings.enableDrawing} />
               </div>
             )}
             {lesson.exampleExplanation && (

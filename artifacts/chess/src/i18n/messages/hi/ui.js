@@ -199,6 +199,8 @@ const ui = {
   "Haptic Feedback": "स्पर्श प्रतिक्रिया",
   "Help us improve your chess experience": "शतरंज का आपका अनुभव बेहतर बनाने में हमारी मदद करें",
   "Highlight Legal Moves": "कानूनी चालें दिखाएँ",
+  "Board Drawing": "बोर्ड पर चिह्न बनाएँ",
+  "Right-click or right-drag to circle squares and draw arrows": "खानों पर गोला बनाने के लिए राइट-क्लिक करें और तीर खींचने के लिए राइट-क्लिक करके खींचें",
   "Highlight Moves": "चालें दिखाएँ",
   "Hint": "संकेत",
   "Home": "होम",

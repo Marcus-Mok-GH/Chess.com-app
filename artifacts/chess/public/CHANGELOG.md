@@ -1,3 +1,10 @@
+[2026-11-29] - Chess.com-style arrows and square circles
+
+- Right-click and drag on any board to draw an arrow; right-click a single square to circle it. Hold Shift for green, Ctrl (or Cmd on Mac) for red, or Alt for blue; otherwise arrows and circles are yellow. Redrawing the same arrow or circle erases it, and a left-click or the next move clears everything.
+- Knight arrows bend in an L-shape, and the board keeps your drawings when you flip it.
+- A new "Board Drawing" toggle under Settings → Display turns the feature off. It is on by default and applies to every board: bot and online games, puzzles, the daily puzzle, openings, lessons, game review and the landing page.
+- Fixed a latent crash: a board rendered with no valid position now shows the starting position instead of an unparseable placeholder.
+
 [2026-11-28] - Simpler PlayChess landing page
 
 - Replaced the large Bots, Puzzles, and Archive previews with three compact links. The interactive hero, navigation, and live stats remain, while the repeated sign-up and play sections and placeholder social links are gone.
@@ -44,6 +51,10 @@
 - A little pawn mascot peeks over the dialog's edge, titles use a handwritten display font (fetched only while the tour is on screen), and feature chips plus a dotted journey line show what each step covers.
 - The final call-to-action gets a gentle heartbeat, the frame is a wobbly hand-drawn rectangle, and everything respects the system's reduced-motion preference (doodles appear instantly, fully drawn).
 - On short or landscape viewports the dialog switches to a compact layout and scrolls instead of clipping, so the buttons always stay within reach.
+
+[2026-11-29] - Settings work outside their provider
+
+- Components that read settings but are rendered without the settings provider (unit tests, isolated stories) now get the default settings instead of throwing, matching how translations already behave. Page tests no longer need to mock the settings context.
 
 [2026-11-29] - Admins can replay the onboarding tour
 

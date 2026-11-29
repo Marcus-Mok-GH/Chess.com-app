@@ -5,6 +5,7 @@ import ChessBoard from "./ChessBoard";
 import { Check, Trophy, Flame } from "lucide-react";
 import { generatePuzzle } from "../engine/puzzles/puzzleGenerator";
 import { useUser } from "../contexts/UserContext";
+import { useSettings } from "../contexts/SettingsContext";
 import api from "../services/api";
 import "./DailyPuzzleStreak.css";
 import { useT } from '../i18n/I18nContext';
@@ -101,6 +102,7 @@ export function useStreakData() {
 export default function DailyPuzzleStreak({ compact = false, linkToPuzzles = false, onSessionRejected }) {
   const t = useT();
   const { user, token, isLoggedIn } = useUser();
+  const { settings } = useSettings();
   const navigate = useNavigate();
   const userId = user?.id || null;
   const username = user?.username || null;
@@ -373,6 +375,7 @@ export default function DailyPuzzleStreak({ compact = false, linkToPuzzles = fal
                   canDragPiece={canDragPiece}
                   boardOrientation={puzzle.sideToMove}
                   boardTheme="green"
+                  enableDrawing={settings.enableDrawing}
                 />
                 {failed && (
                   <div className="daily-puzzle-result daily-puzzle-result--failed">

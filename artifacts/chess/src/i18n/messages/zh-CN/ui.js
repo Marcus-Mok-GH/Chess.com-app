@@ -199,6 +199,8 @@ const ui = {
   "Haptic Feedback": "触觉反馈",
   "Help us improve your chess experience": "帮助我们改善你的国际象棋体验",
   "Highlight Legal Moves": "高亮合法着法",
+  "Board Drawing": "棋盘标注",
+  "Right-click or right-drag to circle squares and draw arrows": "右键点击圈出格子，右键拖动画箭头",
   "Highlight Moves": "高亮着法",
   "Hint": "提示",
   "Home": "首页",

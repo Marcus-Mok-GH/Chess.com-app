@@ -200,6 +200,8 @@ const ui = {
   "Haptic Feedback": "Haptic Feedback",
   "Help us improve your chess experience": "Help us improve your chess experience",
   "Highlight Legal Moves": "Highlight Legal Moves",
+  "Board Drawing": "Board Drawing",
+  "Right-click or right-drag to circle squares and draw arrows": "Right-click or right-drag to circle squares and draw arrows",
   "Highlight Moves": "Highlight Moves",
   "Hint": "Hint",
   "Home": "Home",

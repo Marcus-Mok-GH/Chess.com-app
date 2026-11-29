@@ -199,6 +199,8 @@ const ui = {
   "Haptic Feedback": "Maklum Balas Haptik",
   "Help us improve your chess experience": "Bantu kami memperbaik pengalaman catur anda",
   "Highlight Legal Moves": "Serlahkan Langkah Sah",
+  "Board Drawing": "Lukis Papan",
+  "Right-click or right-drag to circle squares and draw arrows": "Klik kanan untuk melingkari petak, seret dengan klik kanan untuk melukis anak panah",
   "Highlight Moves": "Serlahkan Langkah",
   "Hint": "Petunjuk",
   "Home": "Laman Utama",

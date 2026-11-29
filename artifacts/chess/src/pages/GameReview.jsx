@@ -4,6 +4,7 @@ import api from '../services/api';
 import { analyzeGamePositions } from '../services/engineReview';
 import ChessBoard from '../components/ChessBoard';
 import { useUser } from '../contexts/UserContext';
+import { useSettings } from '../contexts/SettingsContext';
 import {
   analyzeGame,
   getCoachConnectionUrl,
@@ -38,6 +39,7 @@ export default function GameReview() {
   const { gameCode } = useParams();
   const navigate = useNavigate();
   const { user } = useUser();
+  const { settings } = useSettings();
 
   const [game, setGame] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -461,6 +463,7 @@ export default function GameReview() {
                   boardOrientation={orientation}
                   canDragPiece={() => false}
                   customSquareStyles={lastMoveSquares}
+                  enableDrawing={settings.enableDrawing}
                 />
               </div>
             </div>

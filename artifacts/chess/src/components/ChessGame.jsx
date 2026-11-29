@@ -1001,6 +1001,7 @@ function ChessGame(
                 boardOrientation={boardOrientation}
                 customSquareStyles={customSquareStyles}
                 showCoordinates={settings.showCoordinates}
+                enableDrawing={settings.enableDrawing}
                 boardTheme={settings.boardTheme}
               />
               {animatingPieces.map((anim) => (

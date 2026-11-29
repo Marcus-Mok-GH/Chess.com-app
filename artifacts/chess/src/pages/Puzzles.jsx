@@ -11,6 +11,7 @@ import {
 import api from "../services/api";
 import { rememberPostLoginPath } from "../utils/postLoginPath";
 import { useUser } from "../contexts/UserContext";
+import { useSettings } from "../contexts/SettingsContext";
 import AccountRequired from "../components/AccountRequired";
 import PuzzleLimitNotice from "../components/PuzzleLimitNotice";
 import { LESSON_CATALOG } from "../engine/lessons/lessonCatalog";
@@ -302,6 +303,7 @@ export function trimToShortConcept(text, maxWords = SHORT_CONCEPT_MAX_WORDS) {
 export default function Puzzles() {
   const t = useT();
   const { isLoggedIn } = useUser();
+  const { settings } = useSettings();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -993,6 +995,7 @@ export default function Puzzles() {
                 canDragPiece={canDragPiece}
                 boardOrientation={puzzle.sideToMove}
                 boardTheme="green"
+                enableDrawing={settings.enableDrawing}
                 customSquareStyles={boardStyles}
               />
             ) : (

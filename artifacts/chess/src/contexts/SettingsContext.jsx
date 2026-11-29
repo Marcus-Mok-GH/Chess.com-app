@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   // Display
   showCoordinates: true,
   highlightMoves: true,
+  enableDrawing: true,
   boardTheme: 'green',
   pieceSet: 'default',
 
@@ -120,12 +121,17 @@ export function SettingsProvider({ children }) {
   );
 }
 
+// Components rendered outside the provider (unit tests, isolated stories) keep
+// working with the default settings instead of throwing, mirroring useI18n.
+const FALLBACK_VALUE = Object.freeze({
+  settings: DEFAULT_SETTINGS,
+  updateSettings: () => {},
+  resetSettings: () => {},
+  isLoaded: true,
+});
+
 export function useSettings() {
-  const context = useContext(SettingsContext);
-  if (!context) {
-    throw new Error('useSettings must be used within a SettingsProvider');
-  }
-  return context;
+  return useContext(SettingsContext) || FALLBACK_VALUE;
 }
 
 export default SettingsContext;
