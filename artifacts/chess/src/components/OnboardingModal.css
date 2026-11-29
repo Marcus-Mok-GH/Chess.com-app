@@ -1,3 +1,7 @@
+/* Hand-drawn "chalk on a board" styling for the first-visit tour. All
+   animations end in their fully-drawn/visible state so the global
+   prefers-reduced-motion rule (index.css) collapses them safely. */
+
 .onboarding-overlay {
   position: fixed;
   inset: 0;
@@ -13,13 +17,15 @@
 .onboarding-modal {
   position: relative;
   width: 100%;
-  max-width: 400px;
-  padding: 2rem;
-  border: 1px solid var(--chesscom-border, #403d39);
-  border-radius: 8px;
+  max-width: 420px;
+  padding: 3.2rem 2rem 2rem;
+  border: 2px solid var(--chesscom-border, #403d39);
+  /* Uneven radii read as a wobbly hand-drawn frame. */
+  border-radius: 225px 18px 255px 20px / 20px 255px 18px 225px;
   background: var(--chesscom-card, #262421);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
   text-align: center;
+  animation: wobble-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .onboarding-skip {
@@ -38,52 +44,135 @@
   text-decoration: underline;
 }
 
-.onboarding-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 1rem;
-  border-radius: 50%;
-  background: rgba(129, 182, 76, 0.15);
+/* The peeking pawn mascot: its container sits above the modal edge and
+   clips the base, so only the head and eyes show while it bobs. */
+.onboarding-mascot {
+  position: absolute;
+  top: -47px;
+  right: 22px;
+  width: 76px;
+  height: 47px;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--chesscom-green, #81b64c);
+}
+
+.onboarding-mascot svg {
+  display: block;
+  animation: bob 2.6s ease-in-out infinite alternate;
+}
+
+.mascot-eye {
+  fill: currentColor;
+  stroke: none;
+}
+
+.onboarding-eyebrow {
+  margin: 0 0 0.4rem;
+  font-family: 'Caveat', 'Nunito', system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--chesscom-green, #81b64c);
+  animation: fade-up 0.3s ease-out both;
+}
+
+.onboarding-doodle-wrap {
+  margin-bottom: 0.75rem;
+}
+
+.onboarding-doodle {
+  width: 96px;
+  height: 96px;
   color: var(--chesscom-green, #81b64c);
 }
 
 .onboarding-title {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.15rem;
   color: var(--chesscom-text, #fff);
-  font-size: 1.35rem;
+  font-family: 'Caveat', 'Nunito', system-ui, sans-serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  animation: fade-up 0.35s 0.08s ease-out both;
+}
+
+.onboarding-underline {
+  display: block;
+  width: 170px;
+  height: 13px;
+  margin: 0 auto 0.6rem;
+  color: var(--chesscom-green, #81b64c);
+  transform: rotate(-1.2deg);
 }
 
 .onboarding-body {
-  margin: 0 0 1.25rem;
+  margin: 0 0 1.1rem;
   color: var(--chesscom-text-dim, #bababa);
   font-size: 0.95rem;
   line-height: 1.5;
+  animation: fade-up 0.35s 0.16s ease-out both;
 }
 
-.onboarding-dots {
+.onboarding-chips {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
-  margin-bottom: 1.25rem;
+  margin: 0 0 1.35rem;
 }
 
-.onboarding-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--chesscom-border, #403d39);
-  transition: background 0.2s ease;
+.onboarding-chip {
+  padding: 0.14rem 0.7rem;
+  border: 1.5px dashed var(--chesscom-border, #403d39);
+  border-radius: 12px 5px 14px 6px / 6px 14px 5px 12px;
+  font-family: 'Caveat', 'Nunito', system-ui, sans-serif;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--chesscom-text-dim, #bababa);
+  animation: fade-up 0.35s ease-out both;
 }
 
-.onboarding-dot.active {
-  background: var(--chesscom-green, #81b64c);
+.onboarding-chip:nth-child(1) { animation-delay: 0.26s; }
+.onboarding-chip:nth-child(2) { animation-delay: 0.34s; }
+.onboarding-chip:nth-child(3) { animation-delay: 0.42s; }
+.onboarding-chip:nth-child(4) { animation-delay: 0.5s; }
+
+.onboarding-progress {
+  display: block;
+  width: 140px;
+  height: 26px;
+  margin: 0 auto 1.35rem;
+  transform: rotate(-2deg);
 }
 
-.onboarding-dot.done {
-  background: rgba(129, 182, 76, 0.45);
+.onboarding-progress-line {
+  fill: none;
+  stroke: var(--chesscom-border, #403d39);
+  stroke-width: 2.5;
+  /* Round dots along the line: hand-drawn dotted path. */
+  stroke-dasharray: 0.1 8;
+  stroke-linecap: round;
+}
+
+.onboarding-progress-line.done {
+  stroke: rgba(129, 182, 76, 0.55);
+}
+
+.onboarding-progress-node {
+  fill: transparent;
+  stroke: var(--chesscom-border, #403d39);
+  stroke-width: 2.5;
+}
+
+.onboarding-progress-node.done {
+  stroke: rgba(129, 182, 76, 0.55);
+  fill: rgba(129, 182, 76, 0.2);
+}
+
+.onboarding-progress-node.current {
+  stroke: var(--chesscom-green, #81b64c);
+  fill: rgba(129, 182, 76, 0.35);
 }
 
 .onboarding-actions {
@@ -94,7 +183,7 @@
 
 .onboarding-btn {
   padding: 0.65rem 1.5rem;
-  border-radius: 6px;
+  border-radius: 12px 5px 14px 6px / 6px 14px 5px 12px;
   border: 0;
   font-size: 0.95rem;
   font-weight: 600;
@@ -110,13 +199,148 @@
   background: #90c65a;
 }
 
+/* The final call-to-action gets a gentle heartbeat so the exit is obvious. */
+.onboarding-btn--cta {
+  animation: cta-pulse 1.9s 0.8s ease-in-out infinite;
+}
+
 .onboarding-btn--ghost {
   background: transparent;
-  border: 1px solid var(--chesscom-border, #403d39);
+  border: 1.5px dashed var(--chesscom-border, #403d39);
   color: var(--chesscom-text-dim, #bababa);
 }
 
 .onboarding-btn--ghost:hover {
   color: var(--chesscom-text, #fff);
   border-color: var(--chesscom-text-dim, #bababa);
+}
+
+/* Chalk strokes: every drawn path uses pathLength="100", so a dash length
+   of 100 hides it and animating the offset to 0 draws it in. */
+.chalk {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: chalk-draw 0.7s ease-out forwards;
+}
+
+.chalk-fill {
+  fill: rgba(129, 182, 76, 0.22);
+  fill-opacity: 0;
+  animation:
+    chalk-draw 0.7s ease-out forwards,
+    chalk-fill-in 0.5s 0.45s ease-out forwards;
+}
+
+.chalk-1 { animation-delay: 0.05s; }
+.chalk-2 { animation-delay: 0.17s; }
+.chalk-3 { animation-delay: 0.29s; }
+.chalk-4 { animation-delay: 0.41s; }
+.chalk-5 { animation-delay: 0.53s; }
+.chalk-6 { animation-delay: 0.65s; }
+
+/* Sparkles pop once the main doodle has been drawn. */
+.pop-1,
+.pop-2 {
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    chalk-draw 0.4s ease-out forwards,
+    pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pop-1 { animation-delay: 0.7s, 0.7s; }
+.pop-2 { animation-delay: 0.9s, 0.9s; }
+
+/* The mascot's chalk strokes draw immediately (no stagger needed). */
+.onboarding-mascot .chalk {
+  stroke-width: 4.5;
+  animation: chalk-draw 0.9s ease-out forwards;
+}
+
+.onboarding-underline .chalk {
+  stroke-width: 3;
+  animation: chalk-draw 0.8s 0.4s ease-out forwards;
+}
+
+@keyframes chalk-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes chalk-fill-in {
+  to { fill-opacity: 1; }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-30deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes wobble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) rotate(-1.6deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.02) rotate(0.6deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3px); }
+}
+
+@keyframes cta-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+@media (max-width: 400px) {
+  .onboarding-modal {
+    padding: 2.8rem 1.4rem 1.6rem;
+  }
+
+  .onboarding-doodle {
+    width: 80px;
+    height: 80px;
+  }
+
+  .onboarding-mascot {
+    right: 12px;
+    width: 62px;
+    height: 40px;
+    top: -40px;
+  }
+
+  .onboarding-underline {
+    width: 140px;
+  }
 }

@@ -38,6 +38,12 @@
 - The mirror phase answers from pure logic without consulting the engine, and both phases keep working on deployments where Stockfish is unavailable.
 - Mimic announces the switch to your style once per game, with new mirror and style-shift banter translated into all six locales.
 
+[2026-11-29] - Hand-drawn onboarding tour
+
+- The first-visit tour is now drawn in chalk: each step's chess doodle — a board with a pawn, crossed swords, a trophy with a climbing rating arrow — sketches itself onto the screen stroke by stroke, with sparkles popping in at the end.
+- A little pawn mascot peeks over the dialog's edge, titles use a handwritten display font (fetched only while the tour is on screen), and feature chips plus a dotted journey line show what each step covers.
+- The final call-to-action gets a gentle heartbeat, the frame is a wobbly hand-drawn rectangle, and everything respects the system's reduced-motion preference (doodles appear instantly, fully drawn).
+
 [2026-11-28] - First-visit onboarding tour
 
 - Added a three-step welcome tour for signed-in players: what PlayChess is, how to play (bots and ranked online), and where training lives (puzzles, openings, game review, clubs).

@@ -144,6 +144,24 @@ describe('OnboardingModal', () => {
     expect(isOnboardingActive()).toBe(false);
   });
 
+  it('swaps the step content as the tour advances and loads the chalk font once', () => {
+    renderModal();
+
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+    expect(screen.getByText('Welcome to PlayChess')).toBeTruthy();
+    // The handwriting font is fetched lazily, only when the tour appears.
+    expect(document.querySelector('link[data-onboarding-font]')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Step 2 of 3')).toBeTruthy();
+    expect(screen.getByText('Play your way')).toBeTruthy();
+    expect(document.querySelectorAll('link[data-onboarding-font]').length).toBe(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Step 3 of 3')).toBeTruthy();
+    expect(screen.getByText('Train and improve')).toBeTruthy();
+  });
+
   it('focuses the dialog when it opens and restores focus on dismissal', () => {
     let session = { user: null, isLoading: true };
     mockUseUser.mockImplementation(() => session);
