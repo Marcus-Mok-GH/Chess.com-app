@@ -10,6 +10,8 @@ import ErrorBoundary from './components/ErrorBoundary'
 import RequireAuth from './components/RequireAuth'
 import ScrollToTop from './components/ScrollToTop'
 import SetUsernameModal from './components/SetUsernameModal'
+import OnboardingModal from './components/OnboardingModal'
+import { isOnboardingActive, subscribeOnboarding } from './utils/onboardingBus'
 import PollinationsCoachPrompt from './components/PollinationsCoachPrompt'
 import api from './services/api'
 import { usePuter } from './hooks/usePuter'
@@ -279,6 +281,13 @@ export function PollinationsCoachGate() {
   const [mode, setMode] = useState('connect');
   const [coachError, setCoachError] = useState(null);
   const [checked, setChecked] = useState(false);
+  // The first-run tour takes the floor: the coach prompt must not render
+  // while the tour is up. showPrompt/coachError keep their values during the
+  // tour so a prompt the OAuth error path raised mid-tour still appears once
+  // the tour closes.
+  const [onboardingActive, setOnboardingActive] = useState(isOnboardingActive());
+
+  useEffect(() => subscribeOnboarding(setOnboardingActive), []);
 
   // The Pollinations OAuth callback redirects back with ?coach_error=...
   // Show it in the connect prompt so a failed connection is not silently lost.
@@ -299,7 +308,7 @@ export function PollinationsCoachGate() {
   const localKey = isLoggedIn && user?.username ? `pollinationsCoachPromptSeen:${user.username}` : 'pollinationsCoachPromptSeen';
 
   useEffect(() => {
-    if (isLoading || checked) return;
+    if (isLoading || checked || onboardingActive) return;
     let cancelled = false;
     async function checkPrompt() {
       try {
@@ -321,7 +330,7 @@ export function PollinationsCoachGate() {
     }
     checkPrompt();
     return () => { cancelled = true; };
-  }, [checked, isLoading, isLoggedIn, token, user?.username, localKey]);
+  }, [checked, isLoading, isLoggedIn, token, user?.username, localKey, onboardingActive]);
 
   async function markPromptSeen() {
     safeSet(localKey, 'true');
@@ -348,7 +357,9 @@ export function PollinationsCoachGate() {
     });
   }, [token, user?.username]);
 
-  if (!showPrompt) return null;
+  // Render-time gate (the effect above also holds the first-run check): even
+  // a prompt raised while the tour is up stays invisible until the tour ends.
+  if (!showPrompt || onboardingActive) return null;
 
   return (
     <PollinationsCoachPrompt mode={mode} onConnected={markPromptSeen} bannerError={coachError} />
@@ -393,6 +404,7 @@ export default function App({ Router = BrowserRouter, routerProps = {}, initialU
             <I18nProvider>
             <Router {...routerProps}>
               <SetUsernameModal />
+              <OnboardingModal />
               <PollinationsCoachGate />
               <GlobalVerificationGuard />
               <Routes>
