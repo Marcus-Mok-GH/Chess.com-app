@@ -3,6 +3,7 @@ import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Admin from "./Admin";
+import { subscribeOnboardingTour } from "../utils/onboardingBus";
 
 vi.mock("../services/api", () => ({
     default: {
@@ -196,7 +197,7 @@ describe("Admin analytics", () => {
         fireEvent.change(eloField, { target: { value: "1800" } });
         fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
         await waitFor(() => expect(api.adminSetUserElo).toHaveBeenCalledWith(account.id, 1800));
-        expect(await screen.findByText("Set bobby's elo to 1800.")).toBeTruthy();
+        expect(await screen.findByText("Set bobby's Elo to 1800.")).toBeTruthy();
     });
 
     it("rejects an invalid elo without calling the API", async () => {
@@ -215,5 +216,27 @@ describe("Admin analytics", () => {
         fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
         expect(api.adminSetUserElo).not.toHaveBeenCalled();
         expect(await screen.findByText(/whole number between 100 and 4000/)).toBeTruthy();
+    });
+});
+
+describe("Admin page tools", () => {
+    it("lets an admin replay the onboarding tour", async () => {
+        const tourRequested = vi.fn();
+        const unsubscribe = subscribeOnboardingTour(tourRequested);
+        mockUseUser.mockReturnValue({ user: makeUser() });
+        api.adminSearchUsers.mockResolvedValue({ users: [] });
+        renderAdmin();
+
+        fireEvent.click(screen.getByRole("button", { name: /replay onboarding tour/i }));
+
+        expect(tourRequested).toHaveBeenCalledTimes(1);
+        unsubscribe();
+    });
+
+    it("hides the replay control from non-admins", () => {
+        mockUseUser.mockReturnValue({ user: makeUser({ isAdmin: false }) });
+        renderAdmin();
+
+        expect(screen.queryByRole("button", { name: /replay onboarding tour/i })).toBeNull();
     });
 });

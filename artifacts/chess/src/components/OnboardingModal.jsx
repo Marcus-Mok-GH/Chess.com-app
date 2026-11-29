@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useUser } from '../contexts/UserContext';
 import { useT } from '../i18n/I18nContext';
-import { setOnboardingActive } from '../utils/onboardingBus';
+import { setOnboardingActive, subscribeOnboardingTour } from '../utils/onboardingBus';
 import './OnboardingModal.css';
 
 const STORAGE_KEY = 'playchess:onboarding-v1';
@@ -149,6 +149,9 @@ export default function OnboardingModal() {
   // the tour dismissed for this component's lifetime so route changes
   // mid-session cannot resurrect it. A fresh page visit shows it again.
   const dismissedForLifetime = useRef(false);
+  // An admin replay asked for the tour directly; it overrides the seen flag
+  // until dismissed, so a later session refresh cannot hide it mid-tour.
+  const replayRequested = useRef(false);
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -159,9 +162,22 @@ export default function OnboardingModal() {
       setVisible(false);
       return undefined;
     }
-    setVisible(!dismissedForLifetime.current && !readSeenFlag());
+    setVisible(replayRequested.current || (!dismissedForLifetime.current && !readSeenFlag()));
     return undefined;
   }, [user, isLoading, location.pathname]);
+
+  // On-demand opens (the Admin page's replay button) apply the same rules as
+  // the natural first showing, but ignore the seen flag.
+  useEffect(
+    () =>
+      subscribeOnboardingTour(() => {
+        if (isLoading || !user || user.needsUsername || isPublicPath(location.pathname)) return;
+        replayRequested.current = true;
+        setStep(0);
+        setVisible(true);
+      }),
+    [user, isLoading, location.pathname],
+  );
 
   // Tell the rest of the app (the coach gate) to hold its own first-run
   // prompts until the tour is dismissed.
@@ -187,8 +203,9 @@ export default function OnboardingModal() {
   if (!visible) return null;
 
   const finish = (target) => {
-    // Set the in-memory marker before navigating so the destination route
+    // Set the in-memory markers before navigating so the destination route
     // change cannot re-open the tour while the storage write is failing.
+    replayRequested.current = false;
     dismissedForLifetime.current = true;
     writeSeenFlag();
     setVisible(false);

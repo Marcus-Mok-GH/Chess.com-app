@@ -4,6 +4,7 @@ import api from "../services/api";
 import "./Admin.css";
 import { useI18n, useT } from '../i18n/I18nContext';
 import { getActiveLocale } from '../i18n/translate';
+import { requestOnboardingTour } from '../utils/onboardingBus';
 
 export default function Admin() {
   const t = useT();
@@ -160,6 +161,12 @@ export default function Admin() {
         <div className="admin-page page-container">
             <h1 className="admin-title">{t("Admin")}</h1>
             <p className="admin-subtitle">{t("Search accounts, then ban, unban, or delete them.")}</p>
+
+            <section className="admin-tools" aria-label={t("Admin tools")}>
+                <button className="admin-btn" onClick={() => requestOnboardingTour()}>
+                    {t("Replay onboarding tour")}</button>
+                <span className="admin-tools-hint">{t("See the welcome tour new players get.")}</span>
+            </section>
 
             <input
                 className="admin-search"

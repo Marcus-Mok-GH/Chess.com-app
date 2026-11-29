@@ -44,6 +44,22 @@
   text-align: center;
 }
 
+/* ── Tools ───────────────────────────────── */
+.admin-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  border-radius: var(--radius-md, 10px);
+}
+.admin-tools-hint {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
 /* ── Results ─────────────────────────────── */
 .admin-results {
   list-style: none;

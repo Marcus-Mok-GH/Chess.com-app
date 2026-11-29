@@ -1,8 +1,8 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OnboardingModal from './OnboardingModal';
-import { isOnboardingActive, setOnboardingActive } from '../utils/onboardingBus';
+import { isOnboardingActive, requestOnboardingTour, setOnboardingActive } from '../utils/onboardingBus';
 
 const mockUseUser = vi.fn();
 
@@ -249,5 +249,55 @@ describe('OnboardingModal', () => {
 
     getItem.mockRestore();
     setItem.mockRestore();
+  });
+
+  it('opens on demand for an admin replay, even when the tour was already seen', () => {
+    window.localStorage.setItem('playchess:onboarding-v1', '1');
+    renderModal();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    act(() => {
+      requestOnboardingTour();
+    });
+
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+
+    // Dismissing the replay hides it again.
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('ignores an on-demand request while signed out', () => {
+    mockUseUser.mockReturnValue({ user: null, isLoading: false });
+    renderModal();
+
+    act(() => {
+      requestOnboardingTour();
+    });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps a requested replay open across a later session refresh', () => {
+    window.localStorage.setItem('playchess:onboarding-v1', '1');
+    let session = { user: { username: 'tester', needsUsername: false }, isLoading: false };
+    mockUseUser.mockImplementation(() => session);
+
+    const tree = () => (
+      <MemoryRouter initialEntries={['/home']}>
+        <OnboardingModal />
+      </MemoryRouter>
+    );
+    const utils = render(tree());
+    act(() => {
+      requestOnboardingTour();
+    });
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    // A background session refresh produces a new user object; the eligibility
+    // effect re-runs and must not hide the replay because the flag is set.
+    session = { user: { username: 'tester', needsUsername: false, elo: 1300 }, isLoading: false };
+    utils.rerender(tree());
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });

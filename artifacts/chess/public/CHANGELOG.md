@@ -45,9 +45,14 @@
 - The final call-to-action gets a gentle heartbeat, the frame is a wobbly hand-drawn rectangle, and everything respects the system's reduced-motion preference (doodles appear instantly, fully drawn).
 - On short or landscape viewports the dialog switches to a compact layout and scrolls instead of clipping, so the buttons always stay within reach.
 
+[2026-11-29] - Admins can replay the onboarding tour
+
+- The Admin page has a new "Replay onboarding tour" button that opens the welcome tour on demand, so admins can see exactly what new players get without hunting for the browser flag that hides it.
+
 [2026-11-29] - Test suite runs reliably green on slow machines
 
 - Raised the hang-guards on the timing-sensitive tests that only protect against hangs: the themed puzzle generation, the render test's server-bundle import, the game-review scroll waits, and the mobile landing-menu browser tests (which had no explicit budget at all). No assertion was loosened — the SSR render-time budget in particular is unchanged.
+- The admin page's tests now run as part of the suite; they had never been registered, which hid a stale "elo" assertion that no longer matched the confirmation message.
 
 [2026-11-28] - First-visit onboarding tour
 
