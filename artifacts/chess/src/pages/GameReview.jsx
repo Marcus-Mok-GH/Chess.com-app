@@ -316,6 +316,11 @@ export default function GameReview() {
 
   // ── Navigation ────────────────────────────────────────────────────────────
   const totalPlies = positions ? positions.sans.length : 0;
+  // Read live from the key handler so it never goes stale between a moves
+  // render and the effect that re-subscribes it: a key pressed in that
+  // window used to be clamped against the pre-load total and silently dropped.
+  const totalPliesRef = useRef(0);
+  totalPliesRef.current = totalPlies;
   const goToPly = useCallback((ply) => {
     setCurrentPly(Math.max(0, Math.min(ply, totalPlies)));
   }, [totalPlies]);
@@ -323,14 +328,15 @@ export default function GameReview() {
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+      const total = totalPliesRef.current;
       if (event.key === 'ArrowLeft') { event.preventDefault(); setCurrentPly((p) => Math.max(0, p - 1)); }
-      else if (event.key === 'ArrowRight') { event.preventDefault(); setCurrentPly((p) => Math.min(totalPlies, p + 1)); }
+      else if (event.key === 'ArrowRight') { event.preventDefault(); setCurrentPly((p) => Math.min(total, p + 1)); }
       else if (event.key === 'Home') { event.preventDefault(); setCurrentPly(0); }
-      else if (event.key === 'End') { event.preventDefault(); setCurrentPly(totalPlies); }
+      else if (event.key === 'End') { event.preventDefault(); setCurrentPly(total); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [totalPlies]);
+  }, []);
 
   // Scroll only the move list itself. scrollIntoView also scrolls every
   // scrollable ancestor (including the window), which dragged the page down to

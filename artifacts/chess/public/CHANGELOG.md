@@ -53,6 +53,11 @@
 
 - Raised the hang-guards on the timing-sensitive tests that only protect against hangs: the themed puzzle generation, the render test's server-bundle import, the game-review scroll waits, and the mobile landing-menu browser tests (which had no explicit budget at all). No assertion was loosened — the SSR render-time budget in particular is unchanged.
 - The admin page's tests now run as part of the suite; they had never been registered, which hid a stale "elo" assertion that no longer matched the confirmation message.
+- The puzzles page's server-render timing check now runs on its own before the parallel suite, so its deliberately tight 3-second budget is measured without neighbouring tests stealing CPU; the budget itself is unchanged.
+
+[2026-11-29] - Arrow keys no longer dropped when a game review has just opened
+
+- Pressing an arrow key in the instant between a game review's move list appearing and its keyboard handler catching up could do nothing, because the handler was still working with the pre-load move count. It now reads the live count, so the press advances the move as expected.
 
 [2026-11-28] - First-visit onboarding tour
 

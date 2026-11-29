@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, configure } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import GameReview from './GameReview';
 
-// The scroll effect lands asynchronously; under a fully loaded suite the
-// default 1s waitFor budget can expire before React commits it.
-configure({ asyncUtilTimeout: 5000 });
+// The scroll effect lands asynchronously; under a fully loaded suite both the
+// default 1s waitFor budget and vitest's 5s test timeout can expire before
+// React commits it, so the scroll assertions carry a generous hang-guard
+// instead.
+const SCROLL_WAIT = { timeout: 15000 };
+const SCROLL_TEST_TIMEOUT = 30000;
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -130,9 +133,9 @@ describe('game review move list scrolling', () => {
 
     await waitFor(() => {
       expect(list.scrollTop).toBe(70);
-    });
+    }, SCROLL_WAIT);
     expect(scrollIntoView).not.toHaveBeenCalled();
-  });
+  }, SCROLL_TEST_TIMEOUT);
 
   it('scrolls the list back up to a move that sits above the visible window', async () => {
     const { view, list } = await openReview();
@@ -144,9 +147,9 @@ describe('game review move list scrolling', () => {
 
     await waitFor(() => {
       expect(list.scrollTop).toBe(140);
-    });
+    }, SCROLL_WAIT);
     expect(scrollIntoView).not.toHaveBeenCalled();
-  });
+  }, SCROLL_TEST_TIMEOUT);
 
   it('leaves the list alone when the active move is already visible', async () => {
     const { view, list } = await openReview();
@@ -158,13 +161,34 @@ describe('game review move list scrolling', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Move 1')).toBeTruthy();
-    });
+    }, SCROLL_WAIT);
     expect(list.scrollTop).toBe(0);
     expect(scrollIntoView).not.toHaveBeenCalled();
-  });
+  }, SCROLL_TEST_TIMEOUT);
 
   it('does not scroll the page when the review opens', async () => {
     await openReview();
     expect(scrollIntoView).not.toHaveBeenCalled();
-  });
+  }, SCROLL_TEST_TIMEOUT);
+
+  it('advances the move when a key press lands before the list has finished loading', async () => {
+    // Guards the dropped-keypress race: the moves are committed, but the
+    // effect that re-subscribes the keyboard handler with the loaded total
+    // has not run yet. Deferring microtasks around the press lands it in
+    // that window most of the time; a press there used to be clamped against
+    // the pre-load total (0) and silently dropped.
+    const view = renderPage();
+    await screen.findByText('e4');
+
+    const queued = [];
+    const originalQueueMicrotask = globalThis.queueMicrotask;
+    globalThis.queueMicrotask = (cb) => { queued.push(cb); };
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    globalThis.queueMicrotask = originalQueueMicrotask;
+    queued.forEach((cb) => cb());
+
+    await waitFor(() => {
+      expect(view.container.querySelector('.review-move-active')?.textContent).toBe('e4');
+    }, SCROLL_WAIT);
+  }, SCROLL_TEST_TIMEOUT);
 });
