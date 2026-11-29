@@ -281,8 +281,10 @@ export function PollinationsCoachGate() {
   const [mode, setMode] = useState('connect');
   const [coachError, setCoachError] = useState(null);
   const [checked, setChecked] = useState(false);
-  // The first-run tour takes the floor: hold the coach prompt until it is
-  // dismissed so two first-run dialogs never stack on top of each other.
+  // The first-run tour takes the floor: the coach prompt must not render
+  // while the tour is up. showPrompt/coachError keep their values during the
+  // tour so a prompt the OAuth error path raised mid-tour still appears once
+  // the tour closes.
   const [onboardingActive, setOnboardingActive] = useState(isOnboardingActive());
 
   useEffect(() => subscribeOnboarding(setOnboardingActive), []);
@@ -355,7 +357,9 @@ export function PollinationsCoachGate() {
     });
   }, [token, user?.username]);
 
-  if (!showPrompt) return null;
+  // Render-time gate (the effect above also holds the first-run check): even
+  // a prompt raised while the tour is up stays invisible until the tour ends.
+  if (!showPrompt || onboardingActive) return null;
 
   return (
     <PollinationsCoachPrompt mode={mode} onConnected={markPromptSeen} bannerError={coachError} />

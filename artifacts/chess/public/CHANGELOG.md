@@ -43,6 +43,7 @@
 - Added a three-step welcome tour for signed-in players: what PlayChess is, how to play (bots and ranked online), and where training lives (puzzles, openings, game review, clubs).
 - The tour shows once per browser, right after signing in and choosing a username, and never on the auth or legal pages. Skip and completion both remember the dismissal, so it never nags twice.
 - The final step's button drops players straight on the play page. Copy goes through i18n as usual; unsupported locales read the English source.
+- The tour is keyboard-friendly: focus moves into the dialog when it opens, Tab stays inside it, Escape dismisses it, and focus returns to where it started. The Pollinations coach prompt also waits for the tour at render time, so the two dialogs never overlap even when a connection error arrives mid-tour, and a dismissal now holds for the whole visit even when browser storage is blocked.
 
 [2026-11-10] - Simplified shared frontend helpers
 

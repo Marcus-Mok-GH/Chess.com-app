@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OnboardingModal from './OnboardingModal';
 import { isOnboardingActive, setOnboardingActive } from '../utils/onboardingBus';
@@ -142,5 +142,94 @@ describe('OnboardingModal', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     expect(isOnboardingActive()).toBe(false);
+  });
+
+  it('focuses the dialog when it opens and restores focus on dismissal', () => {
+    let session = { user: null, isLoading: true };
+    mockUseUser.mockImplementation(() => session);
+
+    const tree = () => (
+      <>
+        <button type="button">outside focus target</button>
+        <MemoryRouter initialEntries={['/home']}>
+          <OnboardingModal />
+        </MemoryRouter>
+      </>
+    );
+    const utils = render(tree());
+    const outside = utils.getByRole('button', { name: 'outside focus target' });
+    outside.focus();
+    expect(document.activeElement).toBe(outside);
+
+    // Signing in opens the tour and moves focus into the dialog.
+    session = { user: { username: 'tester', needsUsername: false }, isLoading: false };
+    utils.rerender(tree());
+    expect(document.activeElement).toBe(screen.getByRole('dialog'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('keeps Tab focus inside the dialog', () => {
+    renderModal();
+
+    const dialog = screen.getByRole('dialog');
+    expect(document.activeElement).toBe(dialog);
+
+    // Tab from the dialog moves to the first focusable control (Skip).
+    fireEvent.keyDown(dialog, { key: 'Tab' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Skip' }));
+
+    // Shift+Tab from the first control wraps around to the last one.
+    fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next' }));
+
+    // Tab from the last control wraps back to the first.
+    fireEvent.keyDown(dialog, { key: 'Tab' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Skip' }));
+  });
+
+  it('dismisses on Escape and remembers the dismissal', () => {
+    renderModal();
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(window.localStorage.getItem('playchess:onboarding-v1')).toBe('1');
+  });
+
+  it('stays dismissed across route changes when storage is blocked', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+
+    function NavigateAway() {
+      const navigate = useNavigate();
+      return <button type="button" onClick={() => navigate('/play')}>go elsewhere</button>;
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/home']}>
+        <OnboardingModal />
+        <NavigateAway />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Without the in-memory dismissal marker the blocked-storage tour would
+    // reappear on every route change; it must stay dismissed for this visit.
+    fireEvent.click(screen.getByRole('button', { name: 'go elsewhere' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    getItem.mockRestore();
+    setItem.mockRestore();
   });
 });

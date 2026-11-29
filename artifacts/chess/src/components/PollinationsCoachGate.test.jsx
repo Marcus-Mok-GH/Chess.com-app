@@ -34,6 +34,7 @@ describe('PollinationsCoachGate', () => {
   beforeEach(() => {
     localStorage.clear();
     mockUseUser.mockReset();
+    window.history.replaceState({}, '', '/');
   });
 
   it('does not show the coach prompt for anonymous users', async () => {
@@ -94,5 +95,31 @@ describe('PollinationsCoachGate', () => {
     await waitFor(() => {
       expect(screen.getByRole('dialog')).toBeDefined();
     });
+  });
+
+  it('keeps a coach error raised during the tour hidden until the tour closes', async () => {
+    window.history.replaceState({}, '', '/?coach_error=boom');
+    mockUseUser.mockReturnValue({
+      user: { username: 'magnus' },
+      token: 'test-token',
+      isLoggedIn: true,
+      isLoading: false,
+    });
+    setOnboardingActive(true);
+    renderGate();
+
+    // The OAuth error effect captured the failure while the tour was up,
+    // but the prompt must not render on top of the tour.
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    act(() => {
+      setOnboardingActive(false);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('dialog')).toBeDefined();
+    });
+    expect(screen.getByText(/Pollinations connection failed: boom/)).toBeDefined();
   });
 });
