@@ -77,11 +77,13 @@ function ensureStub(filePath, content) {
 
 let handler;
 
+// Importing the server bundle can exceed the default 10s hook budget on a
+// slow, fully loaded host; the hook only needs to finish, not be fast.
 beforeAll(async () => {
   ensureStub(rendererPath, STUB_RENDERER);
   ensureStub(templatePath, STUB_TEMPLATE);
   ({ default: handler } = await import('../api/render.js'));
-});
+}, 60000);
 
 afterAll(() => {
   for (const filePath of created) {

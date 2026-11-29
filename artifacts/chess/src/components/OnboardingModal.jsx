@@ -173,11 +173,12 @@ export default function OnboardingModal() {
 
   // Modal focus management: focus the dialog itself when it opens (screen
   // readers announce its name without arming an action button), and hand
-  // focus back to the invoking element when it closes.
+  // focus back to the invoking element when it closes. preventScroll keeps a
+  // card taller than the viewport top-aligned, so Skip stays in view.
   useEffect(() => {
     if (!visible) return undefined;
     const previouslyFocused = document.activeElement;
-    dialogRef.current?.focus();
+    dialogRef.current?.focus({ preventScroll: true });
     return () => {
       previouslyFocused?.focus?.();
     };

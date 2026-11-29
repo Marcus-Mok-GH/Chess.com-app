@@ -7,8 +7,10 @@
   inset: 0;
   z-index: 10000;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  /* Scrolls when the card is taller than the viewport (landscape phones).
+     The card's `margin: auto` centres it when it fits and top-aligns it when
+     it overflows, so nothing is clipped out of scroll reach. */
+  overflow-y: auto;
   padding: 1rem;
   background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(4px);
@@ -18,6 +20,7 @@
   position: relative;
   width: 100%;
   max-width: 420px;
+  margin: auto;
   padding: 3.2rem 2rem 2rem;
   border: 2px solid var(--chesscom-border, #403d39);
   /* Uneven radii read as a wobbly hand-drawn frame. */
@@ -321,6 +324,67 @@
 @keyframes cta-pulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.045); }
+}
+
+@media (max-height: 640px) {
+  /* Short or landscape viewports: compact layout so the controls stay in
+     reach, and the mascot goes since there is no room above the card. */
+  .onboarding-modal {
+    padding: 1.4rem 1.6rem 1.2rem;
+  }
+
+  .onboarding-mascot {
+    display: none;
+  }
+
+  .onboarding-eyebrow {
+    margin-bottom: 0.2rem;
+    font-size: 0.95rem;
+  }
+
+  .onboarding-doodle {
+    width: 56px;
+    height: 56px;
+  }
+
+  .onboarding-doodle-wrap {
+    margin-bottom: 0.4rem;
+  }
+
+  .onboarding-title {
+    font-size: 1.7rem;
+  }
+
+  .onboarding-underline {
+    margin-bottom: 0.4rem;
+  }
+
+  .onboarding-body {
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .onboarding-chips {
+    gap: 0.4rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .onboarding-chip {
+    font-size: 1rem;
+  }
+
+  .onboarding-progress {
+    margin-bottom: 0.8rem;
+  }
+}
+
+@media (max-height: 420px) {
+  /* Landscape phones: no room for decoration — keep the text and controls. */
+  .onboarding-doodle-wrap,
+  .onboarding-underline,
+  .onboarding-chips {
+    display: none;
+  }
 }
 
 @media (max-width: 400px) {

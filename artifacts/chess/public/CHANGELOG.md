@@ -43,6 +43,11 @@
 - The first-visit tour is now drawn in chalk: each step's chess doodle — a board with a pawn, crossed swords, a trophy with a climbing rating arrow — sketches itself onto the screen stroke by stroke, with sparkles popping in at the end.
 - A little pawn mascot peeks over the dialog's edge, titles use a handwritten display font (fetched only while the tour is on screen), and feature chips plus a dotted journey line show what each step covers.
 - The final call-to-action gets a gentle heartbeat, the frame is a wobbly hand-drawn rectangle, and everything respects the system's reduced-motion preference (doodles appear instantly, fully drawn).
+- On short or landscape viewports the dialog switches to a compact layout and scrolls instead of clipping, so the buttons always stay within reach.
+
+[2026-11-29] - Test suite runs reliably green on slow machines
+
+- Raised the hang-guards on the timing-sensitive tests that only protect against hangs: the themed puzzle generation, the render test's server-bundle import, the game-review scroll waits, and the mobile landing-menu browser tests (which had no explicit budget at all). No assertion was loosened — the SSR render-time budget in particular is unchanged.
 
 [2026-11-28] - First-visit onboarding tour
 

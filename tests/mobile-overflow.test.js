@@ -119,6 +119,8 @@ describe.skipIf(!hasBuild || !hasVite || !browserAvailable)('mobile layout overf
   });
 
   for (const viewport of VIEWPORTS) {
+    // Real browser + page load: the default 5s test budget is too tight on a
+    // loaded host, so match the generous hang-guard its sibling tests use.
     it(`dismisses the landing menu with the X and backdrop at ${viewport.width}px`, async () => {
       const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
       try {
@@ -139,7 +141,7 @@ describe.skipIf(!hasBuild || !hasVite || !browserAvailable)('mobile layout overf
       } finally {
         await context.close();
       }
-    });
+    }, 60000);
 
     it(`keeps every shell route within the viewport at ${viewport.width}x${viewport.height}`, async () => {
       const context = await browser.newContext({

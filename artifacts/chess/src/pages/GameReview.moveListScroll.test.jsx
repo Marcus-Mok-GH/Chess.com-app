@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, configure } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import GameReview from './GameReview';
+
+// The scroll effect lands asynchronously; under a fully loaded suite the
+// default 1s waitFor budget can expire before React commits it.
+configure({ asyncUtilTimeout: 5000 });
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {

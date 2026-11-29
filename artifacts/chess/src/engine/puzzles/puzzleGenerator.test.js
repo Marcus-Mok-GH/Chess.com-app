@@ -33,7 +33,9 @@ describe("procedural tactical puzzle generator", () => {
 
     expect(validateGeneratedPuzzle(puzzle)).toBe(true);
     expect(puzzle.lessonThemes).toEqual(themes);
-  }, 15000);
+    // Deterministic, CPU-heavy themed generation; the budget only guards
+    // against hangs and must tolerate slow, fully loaded CI hosts.
+  }, 60000);
 
   it("generates puzzles matching requested theme", () => {
     // Test with a theme that should be findable in generated puzzles
