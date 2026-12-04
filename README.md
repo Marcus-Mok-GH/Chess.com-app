@@ -41,6 +41,7 @@ Challenge delightfully unhinged AI personalities, battle real players in real-ti
 - **Magnus (2200)** — Ruthless trash-talker. Will mock you while destroying your position.
 - **Mr. Brilliant (2000)** — Only plays sacrifices. Hands you material, keeps the evaluation, and dares you to take it.
 - **Stallfish (1600)** — 🐟 Aggression zero. Refuses checkmate, stalemate, and draws, and shuffles pieces until the game outlives you both.
+- **Drawfish (1500)** — 🤝 Only wants half a point. Trades evenly, refuses mate in both directions, and steers for repetition, stalemate or the fifty-move rule.
 - **Saitama (2500)** — Plays it cool until you take his material or check his king. Then one punch ends the game.
 - **Rex (2900)** — *Premium.* Opens with the Bongcloud, donates his queen, then plays like Stockfish itself.
 - **Coach** — Actually helpful. Gives good advice (sometimes).

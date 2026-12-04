@@ -1,3 +1,8 @@
+[2026-12-03] - Drawfish, the bot that only wants a draw
+
+- Added Drawfish (1500) to the free roster: a bot whose only goal is half a point. It accepts stalemate, threefold repetition, the fifty-move rule and insufficient material as endings it is happy with, refuses to deliver checkmate, and never walks into mate in one.
+- Every legal move is judged for how close it leaves the game to equality: even trades and engine evaluations nearest zero score highest, while checks, pawn pushes that reset the fifty-move clock, and hung material are penalised. When it declines an available checkmate it says so with its own draw-only banter.
+
 [2026-11-29] - Chess.com-style arrows and square circles
 
 - Right-click and drag on any board to draw an arrow; right-click a single square to circle it. Hold Shift for green, Ctrl (or Cmd on Mac) for red, or Alt for blue; otherwise arrows and circles are yellow. Redrawing the same arrow or circle erases it, and a left-click or the next move clears everything.

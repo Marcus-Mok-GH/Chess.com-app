@@ -414,6 +414,7 @@ function ChessGame(
           playStyle: bot.playStyle,
           brilliant: bot.brilliant,
           stall: bot.stall,
+          draw: bot.draw,
           mimic: bot.mimic,
         },
         debug: settingsRef.current.debugMode,
@@ -473,10 +474,11 @@ function ChessGame(
             } else if (moveResult.captured) {
               setBotMessage(getRandomQuote(bot, "capture"));
             } else if (refusedEnding) {
-              // Stallfish declined an ending (mate, stalemate, draw, ...)
-              // the engine wanted to play.
-              const stallQuote = getRandomQuote(bot, "stall");
-              if (stallQuote) setBotMessage(stallQuote);
+              // Stallfish declined an ending (mate, stalemate, draw, ...) the
+              // engine wanted to play; Drawfish declined a checkmate to keep
+              // the game level.
+              const refusedQuote = getRandomQuote(bot, bot.draw ? "decline" : "stall");
+              if (refusedQuote) setBotMessage(refusedQuote);
             } else if (playedBrilliant) {
               const brilliantQuote = getRandomQuote(bot, "brilliant");
               if (brilliantQuote) setBotMessage(brilliantQuote);

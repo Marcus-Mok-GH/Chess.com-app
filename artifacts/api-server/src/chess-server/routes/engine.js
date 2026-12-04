@@ -9,6 +9,7 @@ import { errorResponse, handleRouteError } from '../middleware/errors.js';
 import { computeScriptedMove } from '../../../../chess/src/engine/bots/scriptedMoves.js';
 import { selectBrilliantMove } from '../../../../chess/src/engine/bots/brilliantMove.js';
 import { selectStallMove } from '../../../../chess/src/engine/bots/stallMove.js';
+import { selectDrawMove } from '../../../../chess/src/engine/bots/drawMove.js';
 import { selectMimicMove, MIMIC_MULTIPV } from '../../../../chess/src/engine/bots/mimicMove.js';
 
 // Resolve paths at module load time so they survive esbuild bundling.
@@ -106,6 +107,11 @@ const BRILLIANT_MULTIPV = 5;
 // top-lines budget is plenty.
 const STALL_MULTIPV = 5;
 
+// Root moves scored for Drawfish: like Stallfish, its real candidate pool is
+// every legal move, and the engine scores only break ties, so the same
+// top-lines budget is plenty.
+const DRAW_MULTIPV = 5;
+
 const router = Router();
 
 function isValidFen(fen) {
@@ -140,11 +146,12 @@ function legalMoveCandidates(fen) {
 }
 
 /**
- * Stallfish's candidate pool: the engine's scored lines plus every other
- * legal move (unscored). A quiet shuffle the engine ranks ninth can still
- * be the move that keeps the game alive, so it must be on the table.
+ * Personality candidate pool: the engine's scored lines plus every other
+ * legal move (unscored). A quiet shuffle the engine ranks ninth can still be
+ * the move that keeps a game alive (Stallfish) or level (Drawfish), so it
+ * must be on the table.
  */
-function stallCandidates(fen, engineCandidates = []) {
+function expandedCandidates(fen, engineCandidates = []) {
   const byMove = new Map();
   for (const candidate of engineCandidates) {
     if (candidate && typeof candidate.move === 'string') byMove.set(candidate.move, candidate);
@@ -306,7 +313,15 @@ router.post('/move', engineConcurrency, async (req, res) => {
       }
     }
 
-    const multiPv = bot?.brilliant ? BRILLIANT_MULTIPV : bot?.stall ? STALL_MULTIPV : bot?.mimic ? MIMIC_MULTIPV : 0;
+    const multiPv = bot?.brilliant
+      ? BRILLIANT_MULTIPV
+      : bot?.stall
+        ? STALL_MULTIPV
+        : bot?.draw
+          ? DRAW_MULTIPV
+          : bot?.mimic
+            ? MIMIC_MULTIPV
+            : 0;
     if (debug) console.log('[Engine] FEN:', fen, '| Search:', searchParams);
 
     const result = await runEngine(fen, searchParams, bot, TIMEOUT_MS, { multiPv });
@@ -319,10 +334,12 @@ router.post('/move', engineConcurrency, async (req, res) => {
     const pick = bot?.brilliant
       ? selectBrilliantMove(fen, result.candidates)
       : bot?.stall
-        ? selectStallMove(fen, stallCandidates(fen, result.candidates), { history })
-        : bot?.mimic
-          ? selectMimicMove(fen, result.candidates, { history })
-          : null;
+        ? selectStallMove(fen, expandedCandidates(fen, result.candidates), { history })
+        : bot?.draw
+          ? selectDrawMove(fen, expandedCandidates(fen, result.candidates), { history })
+          : bot?.mimic
+            ? selectMimicMove(fen, result.candidates, { history })
+            : null;
     const bestMove = pick?.move || result.bestMove;
 
     return res.json({
@@ -331,7 +348,8 @@ router.post('/move', engineConcurrency, async (req, res) => {
       bestMove,
       brilliant: Boolean(pick?.brilliant),
       stall: Boolean(pick?.stall),
-      refusedEnding: bot?.stall ? (pick?.refusedEnding ?? null) : null,
+      draw: Boolean(pick?.draw),
+      refusedEnding: bot?.stall || bot?.draw ? (pick?.refusedEnding ?? null) : null,
       mimic: bot?.mimic ? (pick?.mimic ?? { mode: null, mirrorOf: null }) : null,
       debugInfo: debug
         ? {
@@ -341,6 +359,7 @@ router.post('/move', engineConcurrency, async (req, res) => {
             multiPv,
             brilliant: bot?.brilliant ? (pick ?? null) : null,
             stall: bot?.stall ? (pick ?? null) : null,
+            draw: bot?.draw ? (pick ?? null) : null,
             mimic: bot?.mimic ? (pick ?? null) : null,
           }
         : null,
@@ -365,6 +384,26 @@ router.post('/move', engineConcurrency, async (req, res) => {
             engineFallback: true,
             debugInfo: debug
               ? { fen, searchParams, botName: bot?.name, engineFallback: true, stall: stallPick }
+              : null,
+          });
+        }
+      }
+      if (bot?.draw) {
+        const drawPick = selectDrawMove(
+          fen,
+          legalMoveCandidates(fen).map((move) => ({ move, score: null, depth: 0 })),
+          { history },
+        );
+        if (drawPick?.move) {
+          console.warn('[Engine] Stockfish unavailable; returning a draw-seeking fallback move:', error.message);
+          return res.json({
+            type: 'result',
+            bestMove: drawPick.move,
+            draw: Boolean(drawPick.draw),
+            refusedEnding: drawPick.refusedEnding ?? null,
+            engineFallback: true,
+            debugInfo: debug
+              ? { fen, searchParams, botName: bot?.name, engineFallback: true, draw: drawPick }
               : null,
           });
         }

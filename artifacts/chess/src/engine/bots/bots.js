@@ -5,6 +5,7 @@ import { elena } from './personalities/elena';
 import { viktor } from './personalities/viktor';
 import { isabella } from './personalities/isabella';
 import { stallfish } from './personalities/stallfish';
+import { drawfish } from './personalities/drawfish';
 import { magnus } from './personalities/magnus';
 import { dolores } from './personalities/dolores';
 import { raj } from './personalities/raj';
@@ -24,6 +25,7 @@ export const BOTS = [
   nelson,
   elena,
   viktor,
+  drawfish,
   isabella,
   stallfish,
   magnus,
