@@ -150,6 +150,8 @@ export function saveOnlineGameState(gameId, state) {
     fen: state.fen || null,
     moveHistory: Array.isArray(state.moveHistory) ? state.moveHistory : [],
     gameStatus: state.gameStatus || 'playing',
+    variant: state.variant || 'standard',
+    startFen: state.startFen || null,
     whitePlayer: state.whitePlayer || null,
     blackPlayer: state.blackPlayer || null,
     updatedAt: Date.now(),

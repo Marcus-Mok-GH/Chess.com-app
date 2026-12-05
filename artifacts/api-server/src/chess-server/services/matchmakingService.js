@@ -1,6 +1,7 @@
 import { query, withTransaction } from '../db.js';
 import { accountIdForPlayer, findActiveGameForAccount, lockAccounts } from './activeGameGuard.js';
 import { TIME_CONTROL_IDS, initialClockMs, isTimedControl, normalizeTimeControl } from './chessClock.js';
+import { normalizeVariant, startingFenFor } from './chess960.js';
 
 const DEFAULT_ELO = 1200;
 const ELO_RANGE_INITIAL = 500; // Increased from 200 for better matching
@@ -158,6 +159,13 @@ class MatchmakingService {
           continue;
         }
 
+        // Chess960 and ordinary chess are different games: never pair them.
+        const variant = normalizeVariant(player1.variant);
+        if (variant !== normalizeVariant(player2.variant)) {
+          console.log(`[Matchmaking/${timeControl}]   Skipped ${player2.player_name}: variant mismatch (${variant} vs ${normalizeVariant(player2.variant)})`);
+          continue;
+        }
+
         if (eloDiff <= eloRange && eloDiff < bestEloDiff) {
           console.log(`[Matchmaking/${timeControl}]   Potential match with ${player2.player_name}: elo diff=${eloDiff} ✓`);
           bestMatch = player2;
@@ -237,6 +245,10 @@ class MatchmakingService {
         // begins running for White as soon as the match row is written.
         const timeControl = normalizeTimeControl(player1.time_control);
         const startingMs = initialClockMs(timeControl);
+        // Both seekers want the same rules; a chess960 match draws one of the
+        // 960 shuffled positions and starts from it.
+        const variant = normalizeVariant(player1.variant);
+        const startFen = startingFenFor(variant);
         await client.query(
           `INSERT INTO active_games (
             game_id,
@@ -245,8 +257,9 @@ class MatchmakingService {
             white_player_name, black_player_name,
             white_elo, black_elo,
             status, game_mode,
-            time_control, white_time_ms, black_time_ms, clock_running_since
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+            time_control, white_time_ms, black_time_ms, clock_running_since,
+            fen, variant, start_fen
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
           [
             gameId,
             isPlayer1White ? player1.player_id : player2.player_id,
@@ -262,11 +275,14 @@ class MatchmakingService {
             timeControl,
             startingMs,
             startingMs,
-            isTimedControl(timeControl) ? new Date() : null
+            isTimedControl(timeControl) ? new Date() : null,
+            startFen,
+            variant,
+            startFen
           ]
         );
 
-        console.log(`[Matchmaking] Game ${gameId} inserted into active_games (mode=${player1.is_ranked ? 'ranked' : 'friendly'}, time=${timeControl})`);
+        console.log(`[Matchmaking] Game ${gameId} inserted into active_games (mode=${player1.is_ranked ? 'ranked' : 'friendly'}, time=${timeControl}, variant=${variant})`);
         console.log(`[Matchmaking]   Match discovered by HTTP polling via GET /api/matchmaking/check-match`);
         return true;
       });
@@ -276,7 +292,7 @@ class MatchmakingService {
     }
   }
 
-  async joinQueue(socketId, playerId, playerName, elo, isRanked = true, timeControl = 'unlimited') {
+  async joinQueue(socketId, playerId, playerName, elo, isRanked = true, timeControl = 'unlimited', variant = 'standard') {
     try {
       // Remove any existing entry for this socket or player to avoid duplicates on reconnect
       await query(
@@ -286,9 +302,9 @@ class MatchmakingService {
 
       // Add to queue
       await query(
-        `INSERT INTO matchmaking_queue (socket_id, player_id, player_name, elo, is_ranked, time_control)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [socketId, playerId, playerName, Number.isFinite(Number(elo)) ? Number(elo) : DEFAULT_ELO, isRanked, normalizeTimeControl(timeControl)]
+        `INSERT INTO matchmaking_queue (socket_id, player_id, player_name, elo, is_ranked, time_control, variant)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [socketId, playerId, playerName, Number.isFinite(Number(elo)) ? Number(elo) : DEFAULT_ELO, isRanked, normalizeTimeControl(timeControl), normalizeVariant(variant)]
       );
 
       console.log(`[Matchmaking] Player ${playerName} (${elo}) joined queue`);

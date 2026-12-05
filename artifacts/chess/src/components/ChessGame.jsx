@@ -298,6 +298,8 @@ function ChessGame(
         opponentElo: botElo,
         playerColor: playerColor === 'w' ? 'white' : 'black',
         finalFen: currentGame.fen(),
+        variant: variantRef.current,
+        startFen: startFenRef.current,
       });
       console.log('[ChessGame] Persisted game state to DB');
     } catch (error) {
@@ -352,8 +354,14 @@ function ChessGame(
         }
 
         const normalizedHistory = normalizeMoveHistory(match.move_history);
+        // A chess960 game can only be replayed from the shuffled start stored with it.
+        if (match.variant) variantRef.current = match.variant;
+        if (match.start_fen) startFenRef.current = match.start_fen;
         const restoredGame = match.fen
-          ? buildGameFromHistory(normalizedHistory, match.fen)
+          ? buildGameFromHistory(normalizedHistory, match.fen, {
+            variant: match.variant,
+            startFen: match.start_fen,
+          })
           : buildGameFromHistory(normalizedHistory);
 
         setGame(restoredGame);

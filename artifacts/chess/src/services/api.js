@@ -140,6 +140,7 @@ class ApiService {
         playerElo,
         gameCode,
         timeControl,
+        variant,
     }) {
         return this.request("/games/online/create", {
             method: "POST",
@@ -150,6 +151,7 @@ class ApiService {
                 playerElo,
                 gameCode,
                 timeControl,
+                variant,
             }),
         });
     }
@@ -332,10 +334,10 @@ class ApiService {
         });
     }
 
-    async getEngineEvaluations({ fens, movetimeMs }) {
+    async getEngineEvaluations({ fens, movetimeMs, chess960 = false }) {
         return this.request("/engine/evaluate-positions", {
             method: "POST",
-            body: JSON.stringify({ fens, movetimeMs }),
+            body: JSON.stringify({ fens, movetimeMs, chess960 }),
         });
     }
 

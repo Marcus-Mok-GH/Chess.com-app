@@ -362,6 +362,14 @@
   margin-bottom: 1rem;
 }
 
+/* One-line note under the variant dropdown, shown only for chess960. */
+.lobby-variant-note {
+  margin: -0.5rem 0 1rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
 .online-color-choice {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

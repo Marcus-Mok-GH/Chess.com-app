@@ -27,6 +27,7 @@ import {
 import "./OnlinePlay.css";
 
 import { resolveOnlinePlayerSeat } from "./OnlinePlay/seatResolution";
+import { VARIANT_STANDARD } from '../engine/game/gameFactory';
 import { useT } from '../i18n/I18nContext';
 import { tNow } from '../i18n/translate';
 export default function OnlinePlay() {
@@ -70,6 +71,8 @@ export default function OnlinePlay() {
     const [selectedTimeControl, setSelectedTimeControl] = useState(
         DEFAULT_TIME_CONTROL,
     );
+    // Ordinary chess or chess960; ranked seeks and friendly games both use it.
+    const [selectedVariant, setSelectedVariant] = useState(VARIANT_STANDARD);
     const [playerElo, setPlayerElo] = useState(() => user?.elo || 1200);
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [pendingMode, setPendingMode] = useState(null);
@@ -387,14 +390,14 @@ export default function OnlinePlay() {
             // Clear pending mode once we act on it so stale callbacks can't re-trigger
             setPendingMode(null);
             if (mode === "ranked") {
-                const started = await startMatchmaking(selectedTimeControl);
+                const started = await startMatchmaking(selectedTimeControl, selectedVariant);
                 if (started) setView("matchmaking");
             } else {
                 setGameMode(mode);
                 setView("lobby");
             }
         },
-        [isLoggedIn, startMatchmaking, selectedTimeControl],
+        [isLoggedIn, startMatchmaking, selectedTimeControl, selectedVariant],
     );
 
     const handleCreateGame = useCallback(async () => {
@@ -412,6 +415,7 @@ export default function OnlinePlay() {
                 playerColor: resolvedColor,
                 playerElo: controlRating(user, selectedTimeControl),
                 timeControl: selectedTimeControl,
+                variant: selectedVariant,
             });
             setGameId(res.gameCode);
             const id = `user_${user.id}`;
@@ -430,7 +434,7 @@ export default function OnlinePlay() {
             pendingCreateRef.current = false;
             setIsCreating(false);
         }
-    }, [selectedColor, selectedTimeControl, isLoggedIn, user, setError, persistGameSession]);
+    }, [selectedColor, selectedTimeControl, selectedVariant, isLoggedIn, user, setError, persistGameSession]);
 
     const handleJoinGame = useCallback(async () => {
         if (pendingJoinRef.current) return;
@@ -559,6 +563,8 @@ export default function OnlinePlay() {
                     navigate={navigate}
                     timeControl={selectedTimeControl}
                     onSelectTimeControl={setSelectedTimeControl}
+                    variant={selectedVariant}
+                    onSelectVariant={setSelectedVariant}
                 />
             )}
             {view === "matchmaking" && (

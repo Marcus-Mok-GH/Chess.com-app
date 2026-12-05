@@ -58,7 +58,7 @@ class MatchmakingPollingService {
   }
 
   // Join matchmaking queue via HTTP
-  async joinMatchmaking(playerId, playerName, elo, isRanked = true, timeControl = 'unlimited') {
+  async joinMatchmaking(playerId, playerName, elo, isRanked = true, timeControl = 'unlimited', variant = 'standard') {
     try {
       const response = await fetch(`${API_BASE_URL}/matchmaking/join`, {
         method: 'POST',
@@ -71,7 +71,8 @@ class MatchmakingPollingService {
           playerName,
           elo,
           isRanked,
-          timeControl
+          timeControl,
+          variant
         }),
       });
 

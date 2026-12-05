@@ -13,12 +13,13 @@ import api from './api';
  * @param {object} [options]
  * @param {number} [options.chunkSize=8] - Positions per request.
  * @param {number} [options.parallel=2] - Concurrent requests.
+ * @param {boolean} [options.chess960=false] - The positions are from a chess960 game.
  * @param {(indexed: Array<{index: number, scoreCp: number|null, gameOver: boolean, bestMove: string|null, bestSan: string|null}>) => void} [options.onResults]
  * @param {(done: number, total: number) => void} [options.onProgress]
  * @returns {Promise<{ scores: Array<number|null>, bestMoves: Array<{bestMove: string|null, bestSan: string|null}> }>}
  */
 export async function analyzeGamePositions(fens, options = {}) {
-  const { chunkSize = 8, parallel = 2, onResults, onProgress } = options;
+  const { chunkSize = 8, parallel = 2, chess960 = false, onResults, onProgress } = options;
   const scores = new Array(fens.length).fill(null);
   const bestMoves = new Array(fens.length).fill(null);
   const chunks = [];
@@ -47,7 +48,7 @@ export async function analyzeGamePositions(fens, options = {}) {
   const runChunk = async (chunk) => {
     let completed = false;
     try {
-      const data = await fetchWithRetry({ fens: chunk.fens });
+      const data = await fetchWithRetry({ fens: chunk.fens, chess960 });
       // A 200 response can still carry per-position errors (e.g. engine
       // failure or an exhausted time budget); treat those as a failed chunk.
       const failedResult = (data.results || []).find((result) => result.error);

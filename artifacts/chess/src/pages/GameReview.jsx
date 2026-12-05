@@ -89,8 +89,14 @@ export default function GameReview() {
 
   const positions = useMemo(() => {
     if (!game) return null;
-    return buildReviewPositions(game.move_history);
+    // A chess960 game's moves are only legal from its shuffled start.
+    return buildReviewPositions(game.move_history, {
+      variant: game.variant,
+      startFen: game.start_fen,
+    });
   }, [game]);
+
+  const isChess960 = game?.variant === 'chess960';
 
   // Viewer identity, normalized: the account id (DB rows may store it with a
   // "user_" prefix on active games) plus the display name, lowercased.
@@ -141,6 +147,7 @@ export default function GameReview() {
     setEngineError('');
 
     analyzeGamePositions(positions.fens, {
+      chess960: isChess960,
       onProgress: (done, total) => { if (!cancelled) setEngineProgress({ done, total }); },
     })
       .then(({ scores, bestMoves: engineBest }) => {
@@ -154,7 +161,7 @@ export default function GameReview() {
       });
 
     return () => { cancelled = true; };
-  }, [positions]);
+  }, [positions, isChess960]);
 
   // ── Opening-book moves (chess.com-style "Book move") ─────────────────────
   // Consulted separately from the engine so a book lookup failure only drops

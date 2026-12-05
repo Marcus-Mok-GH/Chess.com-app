@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { Chess } from 'chess.js';
 import { buildGameFromHistory, normalizeMoveHistory, toStoredMoveHistory } from '../../../engine/game/moveHistory';
+import { createGame, VARIANT_STANDARD } from '../../../engine/game/gameFactory';
 import { playSoundEffect } from '../../../utils/sound';
 import api from '../../../services/api';
 import {
@@ -23,14 +23,25 @@ export function useGameCore(gameId, playerId, playerColor, settings) {
   }, [gameId]);
 
   const initialHistory = restored ? normalizeMoveHistory(restored.moveHistory) : [];
+  // Which rules this game uses. A local snapshot says at once; otherwise the
+  // server's game record does once it arrives. A chess960 game's moves are
+  // only legal from its shuffled start, so both are needed to replay them.
+  const variantRef = useRef(restored?.variant || VARIANT_STANDARD);
+  const startFenRef = useRef(restored?.startFen ?? null);
+  const gameOptions = () => ({ variant: variantRef.current, startFen: startFenRef.current });
+  const setGameVariant = useCallback((variant, startFen) => {
+    variantRef.current = variant || VARIANT_STANDARD;
+    startFenRef.current = startFen || null;
+  }, []);
+
   const initialGame = (() => {
     try {
       if (restored && (initialHistory.length > 0 || restored.fen)) {
-        return buildGameFromHistory(initialHistory, restored.fen);
+        return buildGameFromHistory(initialHistory, restored.fen, gameOptions());
       }
-      return new Chess();
+      return createGame(startFenRef.current, variantRef.current);
     } catch {
-      return new Chess();
+      return createGame();
     }
   })();
 
@@ -56,6 +67,8 @@ export function useGameCore(gameId, playerId, playerColor, settings) {
       fen: nextGame.fen(),
       moveHistory: toStoredMoveHistory(nextHistory),
       gameStatus: status,
+      variant: variantRef.current,
+      startFen: startFenRef.current,
     });
   }, [gameId]);
 
@@ -100,7 +113,7 @@ export function useGameCore(gameId, playerId, playerColor, settings) {
     if (moveInFlightRef.current) return false;
     if (game.turn() !== colorCode || game.isGameOver() || gameStatus !== 'playing') return false;
 
-    const gameCopy = buildGameFromHistory(moveHistory, game.fen());
+    const gameCopy = buildGameFromHistory(moveHistory, game.fen(), gameOptions());
     let move;
     try {
       move = gameCopy.move(moveAttempt);
@@ -171,7 +184,7 @@ export function useGameCore(gameId, playerId, playerColor, settings) {
       if (!result.success) throw new Error(result.error || 'Move rejected');
 
       const serverHistory = normalizeMoveHistory(result.moveHistory);
-      const newGame = buildGameFromHistory(serverHistory, result.fen);
+      const newGame = buildGameFromHistory(serverHistory, result.fen, gameOptions());
 
       // Server confirmed: reconcile the optimistic board with the
       // authoritative history (sound and clock trackers already ran on
@@ -241,6 +254,7 @@ export function useGameCore(gameId, playerId, playerColor, settings) {
     makeMove, colorCode,
     moveInFlightRef,
     persistSnapshot,
+    setGameVariant,
     restoredMeta: restored,
   };
 }

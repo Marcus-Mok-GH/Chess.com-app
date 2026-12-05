@@ -1,8 +1,10 @@
-[2026-12-05] - Chess960 against bots
+[2026-12-05] - Chess960
 
 - Play → Bots has a new "Variant" choice: Standard or Chess960. A Chess960 game starts from one of the 960 shuffled positions, drawn afresh for every new game.
+- Play → Online has the same choice. Ranked matchmaking pairs Chess960 players only with other Chess960 players, and when nobody is waiting a computer opponent that plays Chess960 can take the game. Friendly games can be created or joined with a code as Chess960 too.
 - Castle by moving your king onto its own rook, by dragging it there or by clicking the king and then the rook. The king and rook finish on the usual files.
-- Games are saved with their variant and starting position, so refreshing or resuming restores the same position and Undo replays from it.
+- Games are saved with their rules and starting position, so refreshing, resuming on another device, Undo and the game review all work from the right position. Game review and analysis work for Chess960 games.
+- For now Chess960 games count towards the same rating as ordinary chess for that time control.
 - In Chess960 every bot keeps its strength but plays plain engine moves: the scripted openings, Mr. Brilliant, Stallfish and Mimic behaviours are built for ordinary chess and are not available yet. Coach bots do not analyse moves in Chess960 yet.
 
 [2026-11-29] - Chess.com-style arrows and square circles

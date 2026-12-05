@@ -7,6 +7,7 @@ import { handleRouteError } from '../middleware/errors.js';
 import { requireSession } from '../auth.js';
 import { TIME_CONTROL_IDS, normalizeTimeControl } from '../services/chessClock.js';
 import { ratingForControl } from '../services/ratingPools.js';
+import { normalizeVariant } from '../services/chess960.js';
 
 const router = express.Router();
 
@@ -108,7 +109,7 @@ router.get('/details', async (req, res) => {
 // Join matchmaking queue (polling-based - primary method)
 router.post('/join', requireSession, async (req, res) => {
   try {
-    const { isRanked, timeControl } = req.body || {};
+    const { isRanked, timeControl, variant } = req.body || {};
     const playerId = String(req.userId);
     const playerResult = await query('SELECT id, username, elo, bullet_elo, rapid_elo, classical_elo, blitz_elo FROM users WHERE id = $1', [playerId]);
     if (playerResult.rowCount === 0) {
@@ -128,6 +129,8 @@ router.post('/join', requireSession, async (req, res) => {
     // Unknown values fall back to an untimed game rather than silently
     // dropping a player into a clock they did not ask for.
     const timeControlValue = normalizeTimeControl(timeControl);
+    // Ordinary chess and chess960 are queued and paired separately.
+    const variantValue = normalizeVariant(variant);
     // Seed the queue entry from the rating for the pool being played, so a
     // player's rapid and untimed ratings stay independent.
     const serverElo = ratingForControl(player, timeControlValue);
@@ -144,9 +147,9 @@ router.post('/join', requireSession, async (req, res) => {
 
       const socketId = `polling-${playerId}`;
       await client.query(
-        `INSERT INTO matchmaking_queue (socket_id, player_id, player_name, elo, is_ranked, time_control)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [socketId, playerId, trimmedName, serverElo, isRankedValue, timeControlValue]
+        `INSERT INTO matchmaking_queue (socket_id, player_id, player_name, elo, is_ranked, time_control, variant)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [socketId, playerId, trimmedName, serverElo, isRankedValue, timeControlValue, variantValue]
       );
       return true;
     });
@@ -163,7 +166,7 @@ router.post('/join', requireSession, async (req, res) => {
       });
       try {
         const stillWaiting = await query('SELECT 1 FROM matchmaking_queue WHERE player_id = $1', [playerId]);
-        if (stillWaiting.rows.length && await queueAvailableBot(timeControlValue, isRankedValue, playerId, serverElo)) {
+        if (stillWaiting.rows.length && await queueAvailableBot(timeControlValue, isRankedValue, playerId, serverElo, variantValue)) {
           await processMatchmakingOnce();
         }
       } catch (error) {
@@ -175,7 +178,7 @@ router.post('/join', requireSession, async (req, res) => {
     if (MATCHMAKING_CONFIG.LOG_QUEUE_SIZE) {
       const queueSizeResult = await query('SELECT COUNT(*) as count FROM matchmaking_queue');
       const queueSize = parseInt(queueSizeResult.rows[0].count, 10);
-      console.log(`[Matchmaking/HTTP] Player ${trimmedName} (${serverElo}, ${timeControlValue}) joined queue (total: ${queueSize})`);
+      console.log(`[Matchmaking/HTTP] Player ${trimmedName} (${serverElo}, ${timeControlValue}, ${variantValue}) joined queue (total: ${queueSize})`);
     }
     
     res.json({ success: true, message: 'Joined matchmaking queue', playerId });
@@ -268,7 +271,9 @@ router.get('/check-match', requireSession, async (req, res) => {
         }
       },
       gameMode: game.game_mode || 'ranked',
-      timeControl: normalizeTimeControl(game.time_control)
+      timeControl: normalizeTimeControl(game.time_control),
+      variant: normalizeVariant(game.variant),
+      startFen: game.start_fen || null,
     });
   } catch (error) {
     handleRouteError(res, error, 'Failed to check for match');

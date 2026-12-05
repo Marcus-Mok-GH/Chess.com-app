@@ -10,7 +10,7 @@ import { computeScriptedMove } from '../../../../chess/src/engine/bots/scriptedM
 import { selectBrilliantMove } from '../../../../chess/src/engine/bots/brilliantMove.js';
 import { selectStallMove } from '../../../../chess/src/engine/bots/stallMove.js';
 import { selectMimicMove, MIMIC_MULTIPV } from '../../../../chess/src/engine/bots/mimicMove.js';
-import { isValidChess960Fen, chess960FallbackMove } from '../services/chess960.js';
+import { isValidChess960Fen, chess960FallbackMove, gameRules, normalizeVariant, startingFenFor } from '../services/chess960.js';
 
 // Resolve paths at module load time so they survive esbuild bundling.
 const _require = createRequire(import.meta.url);
@@ -254,14 +254,14 @@ function runEngine(fen, searchParams, bot, timeoutMs, { multiPv = 0, chess960 = 
   });
 }
 
-export async function computeManagedBotMove(fen, elo = 1200) {
+export async function computeManagedBotMove(fen, elo = 1200, chess960 = false) {
   const depth = Math.max(2, Math.min(10, Math.floor(Number(elo) / 200) || 6));
   try {
-    const result = await runEngine(fen, 'go movetime 450', { depth, playStyle: 'balanced' }, 2500);
+    const result = await runEngine(fen, 'go movetime 450', { depth, playStyle: 'balanced' }, 2500, { chess960 });
     return result.bestMove;
   } catch (error) {
     console.warn('[Engine] Managed bot using legal fallback:', error?.message);
-    return getFallbackMove(fen);
+    return chess960 ? chess960FallbackMove(fen) : getFallbackMove(fen);
   }
 }
 
@@ -439,10 +439,10 @@ const REVIEW_DEFAULT_MOVETIME_MS = 200;
  * Convert a UCI move (e.g. "e2e4", "e7e8q") into SAN for the given position.
  * Returns null when the move is not legal in the position.
  */
-export function uciMoveToSan(fen, uci) {
+export function uciMoveToSan(fen, uci, chess960 = false) {
   if (typeof uci !== 'string' || uci.length < 4) return null;
   try {
-    const chess = new Chess(fen);
+    const chess = gameRules(fen, chess960 ? 'chess960' : undefined);
     const from = uci.slice(0, 2);
     const to = uci.slice(2, 4);
     const promotion = uci.length > 4 ? uci.slice(4, 5) : undefined;
@@ -461,7 +461,9 @@ export function uciMoveToSan(fen, uci) {
  */
 router.post('/evaluate-positions', engineConcurrency, async (req, res) => {
   try {
-    const { fens } = req.body || {};
+    const { fens, chess960 } = req.body || {};
+    // Positions from a chess960 game: chess.js cannot load them.
+    const is960 = chess960 === true;
     if (!Array.isArray(fens) || fens.length === 0) {
       return errorResponse(res, 400, 'Missing required field: fens (non-empty array)');
     }
@@ -469,7 +471,8 @@ router.post('/evaluate-positions', engineConcurrency, async (req, res) => {
       return errorResponse(res, 400, `Too many positions: send at most ${REVIEW_MAX_POSITIONS} per request`);
     }
     for (const fen of fens) {
-      if (typeof fen !== 'string' || !isValidFen(fen)) {
+      const valid = is960 ? isValidChess960Fen(fen) : isValidFen(fen);
+      if (!valid) {
         return errorResponse(res, 400, 'Invalid FEN string in fens');
       }
     }
@@ -488,7 +491,7 @@ router.post('/evaluate-positions', engineConcurrency, async (req, res) => {
     const deadline = Date.now() + TIMEOUT_MS;
     for (const fen of fens) {
       let chess;
-      try { chess = new Chess(fen); } catch {
+      try { chess = gameRules(fen, is960 ? 'chess960' : undefined); } catch {
         results.push({ fen, gameOver: true, scoreCp: null, mate: null, bestMove: null, bestSan: null, depth: null });
         continue;
       }
@@ -505,7 +508,7 @@ router.post('/evaluate-positions', engineConcurrency, async (req, res) => {
         continue;
       }
       try {
-        const engine = await runEngine(fen, `go movetime ${movetimeMs}`, null, Math.min(remaining, Math.max(4000, movetimeMs * 12)));
+        const engine = await runEngine(fen, `go movetime ${movetimeMs}`, null, Math.min(remaining, Math.max(4000, movetimeMs * 12)), { chess960: is960 });
         // candidates[0] can hold a stale first-seen PV; prefer the candidate
         // matching the engine's final best move, falling back to the deepest.
         const best =
@@ -519,7 +522,7 @@ router.post('/evaluate-positions', engineConcurrency, async (req, res) => {
           // distance is not available here; the client renders those as "M".
           mate: null,
           bestMove: engine.bestMove || best?.move || null,
-          bestSan: uciMoveToSan(fen, engine.bestMove || best?.move || ''),
+          bestSan: uciMoveToSan(fen, engine.bestMove || best?.move || '', is960),
           depth: best ? best.depth : null,
         });
       } catch (error) {

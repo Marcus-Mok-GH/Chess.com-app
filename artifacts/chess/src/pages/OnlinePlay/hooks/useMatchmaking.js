@@ -55,7 +55,7 @@ export function useMatchmaking(user, isLoggedIn, settings) {
         }
     }, [clearMatchmakingTimers]);
 
-    const startMatchmaking = useCallback(async (timeControl = "unlimited") => {
+    const startMatchmaking = useCallback(async (timeControl = "unlimited", variant = "standard") => {
         const gen = ++generationRef.current;
         lastJoinGenRef.current = gen;
         setMatchmakingTransport("polling");
@@ -81,6 +81,7 @@ export function useMatchmaking(user, isLoggedIn, settings) {
             currentElo,
             true,
             timeControl,
+            variant,
         );
         // If generation changed while we were awaiting, user already cancelled.
         // The server keys matchmaking_queue rows on the authenticated user (one

@@ -1,13 +1,14 @@
-import { Chess } from 'chess.js';
 import { query, withTransaction } from '../db.js';
 import { lockAccounts, findActiveGameForAccount } from './activeGameGuard.js';
 import { applyMoveToClock, normalizeTimeControl } from './chessClock.js';
 import { getGameService } from './gameService.js';
 import { getOnlineGameKv } from '../kv/onlineGameKv.js';
 import { computeManagedBotMove } from '../routes/engine.js';
+import { gameRules, normalizeVariant, VARIANT_CHESS960 } from './chess960.js';
 
-export async function queueAvailableBot(timeControl, isRanked, humanId, humanElo) {
+export async function queueAvailableBot(timeControl, isRanked, humanId, humanElo, variant = 'standard') {
   const control = normalizeTimeControl(timeControl);
+  const rules = normalizeVariant(variant);
   const candidates = await query(
     `SELECT b.id, b.display_name, b.name, b.elo FROM bots b
      WHERE b.is_active = TRUE AND b.is_public = TRUE AND b.auto_join_matches = TRUE
@@ -23,9 +24,9 @@ export async function queueAvailableBot(timeControl, isRanked, humanId, humanElo
       const existing = await client.query('SELECT 1 FROM matchmaking_queue WHERE player_id = $1', [bot.id]);
       if (existing.rows.length) return false;
       await client.query(
-        `INSERT INTO matchmaking_queue (socket_id, player_id, player_name, elo, is_ranked, time_control)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [`bot-${bot.id}`, bot.id, bot.display_name || bot.name, bot.elo, isRanked, control]
+        `INSERT INTO matchmaking_queue (socket_id, player_id, player_name, elo, is_ranked, time_control, variant)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [`bot-${bot.id}`, bot.id, bot.display_name || bot.name, bot.elo, isRanked, control, rules]
       );
       return true;
     });
@@ -43,7 +44,7 @@ export async function playManagedBotTurn(game) {
   const bot = botResult?.rows?.[0];
   if (!bot) return game;
   let chess;
-  try { chess = new Chess(game.fen); } catch { return game; }
+  try { chess = gameRules(game.fen, game.variant); } catch { return game; }
   const moverColor = chess.turn() === 'w' ? 'white' : 'black';
   const clock = applyMoveToClock(game, moverColor);
   if (clock.flagged) {
@@ -52,7 +53,9 @@ export async function playManagedBotTurn(game) {
     return (await query('SELECT * FROM active_games WHERE game_id = $1', [game.game_id])).rows[0] || game;
   }
 
-  const uci = await computeManagedBotMove(game.fen, bot.elo);
+  // The engine searches a chess960 position with UCI_Chess960 enabled.
+  const chess960 = normalizeVariant(game.variant) === VARIANT_CHESS960;
+  const uci = await computeManagedBotMove(game.fen, bot.elo, chess960);
   if (!uci) return game;
   let move;
   try {

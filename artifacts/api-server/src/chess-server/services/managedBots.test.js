@@ -38,7 +38,18 @@ describe('managed bots', () => {
     withTransaction.mockImplementation((fn) => fn({ query: clientQuery }));
     await queueAvailableBot('rapid', true, 'human-1', 1200);
     const [, args] = clientQuery.mock.calls.find(([sql]) => sql.includes('INSERT INTO matchmaking_queue'));
-    expect(args).toEqual(['bot-bot-1', 'bot-1', 'Test Bot', 1300, true, 'rapid']);
+    // The variant is recorded so a chess960 seeker is never paired with this bot.
+    expect(args).toEqual(['bot-bot-1', 'bot-1', 'Test Bot', 1300, true, 'rapid', 'standard']);
+  });
+
+  it('records chess960 when queued as a chess960 opponent', async () => {
+    query.mockResolvedValue({ rows: [{ id: 'bot-1', name: 'Test Bot', elo: 1300 }] });
+    findActiveGameForAccount.mockResolvedValue(null);
+    const clientQuery = vi.fn().mockResolvedValueOnce({ rows: [{ '?column?': 1 }] }).mockResolvedValue({ rows: [] });
+    withTransaction.mockImplementation((fn) => fn({ query: clientQuery }));
+    await queueAvailableBot('rapid', true, 'human-1', 1200, 'chess960');
+    const [, args] = clientQuery.mock.calls.find(([sql]) => sql.includes('INSERT INTO matchmaking_queue'));
+    expect(args.at(-1)).toBe('chess960');
   });
 
   it('never enters an already occupied bot into the queue', async () => {

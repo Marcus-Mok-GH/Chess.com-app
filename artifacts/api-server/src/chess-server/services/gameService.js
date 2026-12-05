@@ -1,5 +1,6 @@
 import { query } from '../db.js';
 import { userIdFromPlayerId, hasValidEloPair } from './gameUtils.js';
+import { normalizeVariant } from './chess960.js';
 import { ratingColumnFor } from './ratingPools.js';
 import { getOnlineGameKv } from '../kv/onlineGameKv.js';
 import { scheduleGameAnalysis } from './antiCheatService.js';
@@ -44,8 +45,8 @@ export class GameService {
           game_code, white_player_id, black_player_id,
           white_player_name, black_player_name, result,
           fen, move_history, status, game_mode,
-          time_control, white_elo, black_elo
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+          time_control, white_elo, black_elo, variant, start_fen
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
         ON CONFLICT (game_code)
         DO UPDATE SET
           white_player_id = EXCLUDED.white_player_id,
@@ -60,6 +61,7 @@ export class GameService {
           time_control = COALESCE(games.time_control, EXCLUDED.time_control),
           white_elo = COALESCE(games.white_elo, EXCLUDED.white_elo),
           black_elo = COALESCE(games.black_elo, EXCLUDED.black_elo),
+          variant = EXCLUDED.variant, start_fen = COALESCE(EXCLUDED.start_fen, games.start_fen),
           updated_at = CURRENT_TIMESTAMP
         RETURNING *`,
         [
@@ -75,7 +77,9 @@ export class GameService {
           game.game_mode,
           game.time_control ?? null,
           game.white_elo ?? null,
-          game.black_elo ?? null
+          game.black_elo ?? null,
+          normalizeVariant(game.variant),
+          game.start_fen ?? null
         ]
       );
 

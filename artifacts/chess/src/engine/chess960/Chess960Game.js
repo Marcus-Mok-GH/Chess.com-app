@@ -73,6 +73,12 @@ const toFen = (pos) => {
   return fields.join(' ');
 };
 
+// Two positions are the same for the repetition rule when board, side to
+// move, castling rights and any capturable en passant square match. Move
+// counters do not count. chessops only records an en passant square when a
+// capture is actually legal, which is what the rule requires.
+const positionKey = (pos) => toFen(pos).split(' ').slice(0, 4).join(' ');
+
 // chess.js flag letters in their canonical order: n normal, b pawn double
 // push, e en passant, c capture, p promotion, k/q castling. A promotion
 // that is not a capture keeps `n`; a bare en passant is just `e`.
@@ -145,13 +151,41 @@ export class Chess960Game {
     return this._pos.isInsufficientMaterial();
   }
 
+  /** Times the current position has occurred, counting this one. */
+  _repetitions() {
+    const key = positionKey(this._pos);
+    let count = 1;
+    for (const entry of this._history) {
+      if (positionKey(entry.position) === key) count += 1;
+    }
+    return count;
+  }
+
+  isThreefoldRepetition() {
+    return this._repetitions() >= 3;
+  }
+
+  isFivefoldRepetition() {
+    return this._repetitions() >= 5;
+  }
+
+  isDrawByFiftyMoves() {
+    return this._pos.halfmoves >= 100 && !this.isCheckmate();
+  }
+
+  isDrawBySeventyfiveMoves() {
+    return this._pos.halfmoves >= 150 && !this.isCheckmate();
+  }
+
+  // Same definition as chess.js: a claimable draw (repetition or the fifty-
+  // move rule) counts, not only stalemate and insufficient material.
   isDraw() {
-    const o = this._pos.outcome();
-    return !!o && !o.winner;
+    const outcome = this._pos.outcome();
+    return (!!outcome && !outcome.winner) || this.isDrawByFiftyMoves() || this.isThreefoldRepetition();
   }
 
   isGameOver() {
-    return this._pos.isEnd();
+    return this.isCheckmate() || this.isStalemate() || this.isDraw();
   }
 
   /**

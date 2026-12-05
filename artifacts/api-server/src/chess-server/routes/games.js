@@ -2,7 +2,7 @@ import express from 'express';
 import { query, withTransaction } from '../db.js';
 import { accountIdForPlayer, activeGameMatchesAccount, findActiveGameForAccount, lockAccounts } from '../services/activeGameGuard.js';
 import crypto from 'crypto';
-import { Chess } from 'chess.js';
+import { gameRules, normalizeVariant, startingFenFor } from '../services/chess960.js';
 import { errorResponse, handleRouteError } from '../middleware/errors.js';
 import { userIdFromPlayerId } from '../services/gameUtils.js';
 import { getGameService } from '../services/gameService.js';
@@ -33,9 +33,10 @@ function getStoredMove(entry) {
   return trimmed;
 }
 
-function replayStoredHistory(moveHistory) {
+function replayStoredHistory(moveHistory, variant, startFen) {
   if (!Array.isArray(moveHistory)) return null;
-  const replay = new Chess();
+  // A chess960 game's moves are only legal from its shuffled start.
+  const replay = gameRules(startFen, variant);
   try {
     for (const entry of moveHistory) {
       const move = getStoredMove(entry);
@@ -223,6 +224,8 @@ router.post('/save', async (req, res) => {
       finalFen,
       gameCode: requestedGameCode,
       fairPlaySignals,
+      variant: requestedVariant,
+      startFen,
     } = req.body;
 
     if (!result) return errorResponse(res, 400, 'Result is required');
@@ -244,8 +247,9 @@ router.post('/save', async (req, res) => {
     const insertResult = await query(
       `INSERT INTO games (
         game_code, white_player_id, black_player_id, white_player_name,
-        black_player_name, result, game_mode, fen, move_history, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        black_player_name, result, game_mode, fen, move_history, status,
+        variant, start_fen
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $12, $13)
       ON CONFLICT (game_code) DO UPDATE SET
         white_player_id = EXCLUDED.white_player_id,
         black_player_id = EXCLUDED.black_player_id,
@@ -256,11 +260,13 @@ router.post('/save', async (req, res) => {
         fen = EXCLUDED.fen,
         move_history = EXCLUDED.move_history,
         status = EXCLUDED.status,
+        variant = EXCLUDED.variant, start_fen = EXCLUDED.start_fen,
         updated_at = CURRENT_TIMESTAMP
       WHERE games.white_player_id = $11 OR games.black_player_id = $11
       RETURNING id, game_code, created_at`,
       [gameCode, whiteId, blackId, whiteName || 'Unknown', blackName || 'Bot',
-       result, gameMode, finalFen || null, moveHistory, status, authUserId]
+       result, gameMode, finalFen || null, moveHistory, status, authUserId,
+       normalizeVariant(requestedVariant), startFen || null]
     );
     if (insertResult.rows.length === 0) {
       return errorResponse(res, 409, 'Game code belongs to another player');
@@ -287,7 +293,7 @@ router.post('/save', async (req, res) => {
 router.post('/local/create', async (req, res) => {
   try {
     const { gameCode: requestedGameCode, userId: requestedUserId, opponentName = 'Bot',
-            opponentElo, playerColor = 'white' } = req.body;
+            opponentElo, playerColor = 'white', variant: requestedVariant, startFen } = req.body;
 
     if (!['white', 'black'].includes(playerColor)) return errorResponse(res, 400, 'Invalid player color');
 
@@ -304,8 +310,9 @@ router.post('/local/create', async (req, res) => {
     const createResult = await query(
       `INSERT INTO games (
         game_code, white_player_id, black_player_id, white_player_name,
-        black_player_name, result, game_mode, fen, move_history, status
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        black_player_name, result, game_mode, fen, move_history, status,
+        variant, start_fen
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $12, $13)
       ON CONFLICT (game_code) DO UPDATE SET
         white_player_id = EXCLUDED.white_player_id,
         black_player_id = EXCLUDED.black_player_id,
@@ -313,11 +320,13 @@ router.post('/local/create', async (req, res) => {
         black_player_name = EXCLUDED.black_player_name,
         result = EXCLUDED.result, game_mode = EXCLUDED.game_mode,
         fen = EXCLUDED.fen, move_history = EXCLUDED.move_history,
-        status = EXCLUDED.status, updated_at = CURRENT_TIMESTAMP
+        status = EXCLUDED.status, updated_at = CURRENT_TIMESTAMP,
+        variant = EXCLUDED.variant, start_fen = EXCLUDED.start_fen
       WHERE games.white_player_id = $11 OR games.black_player_id = $11
       RETURNING game_code`,
       [gameCode, whiteId, blackId, whiteName || 'Unknown', blackName || 'Bot',
-       'in_progress', 'local', null, [], 'in_progress', authUserId]
+       'in_progress', 'local', null, [], 'in_progress', authUserId,
+       normalizeVariant(requestedVariant), startFen || null]
     );
     if (createResult.rows.length === 0) {
       return errorResponse(res, 409, 'Game code belongs to another player');
@@ -343,7 +352,8 @@ router.get('/local/latest/:username', async (req, res) => {
 
     const result = await query(
       `SELECT game_code, result, fen, move_history, game_mode, created_at, updated_at,
-              white_player_id, black_player_id, white_player_name, black_player_name
+              white_player_id, black_player_id, white_player_name, black_player_name,
+              variant, start_fen
        FROM games
        WHERE game_mode = 'local'
          AND result = 'in_progress'
@@ -376,7 +386,8 @@ router.get('/local/:username/:gameCode', async (req, res) => {
 
     const result = await query(
       `SELECT game_code, result, fen, move_history, game_mode, created_at,
-              white_player_id, black_player_id, white_player_name, black_player_name
+              white_player_id, black_player_id, white_player_name, black_player_name,
+              variant, start_fen
        FROM games
        WHERE game_code = $1 AND game_mode = 'local'
          AND (white_player_id = $2 OR black_player_id = $2)
@@ -395,10 +406,14 @@ router.get('/local/:username/:gameCode', async (req, res) => {
 router.post('/online/create', async (req, res) => {
   try {
     const { gameCode: requestedGameCode, playerId, playerName,
-            playerColor = 'white', playerElo, timeControl } = req.body;
+            playerColor = 'white', playerElo, timeControl, variant: requestedVariant } = req.body;
     if (!playerId || !playerName) return errorResponse(res, 400, 'Player id and name are required');
     if (!['white', 'black'].includes(playerColor)) return errorResponse(res, 400, 'Invalid player color');
     const resolvedTimeControl = normalizeTimeControl(timeControl);
+    // The rules are fixed when the game is created: a chess960 game draws one
+    // of the 960 shuffled positions now and starts from it.
+    const variant = normalizeVariant(requestedVariant);
+    const startFen = startingFenFor(variant);
     const startingMs = initialClockMs(resolvedTimeControl);
     if (playerElo != null && (!Number.isFinite(playerElo) || playerElo < 0 || playerElo > 4000)) {
       return errorResponse(res, 400, 'Invalid player ELO');
@@ -415,8 +430,9 @@ router.post('/online/create', async (req, res) => {
         `INSERT INTO active_games (
           game_id, white_player_id, black_player_id, white_player_name,
           black_player_name, white_elo, black_elo, status, game_mode,
-          time_control, white_time_ms, black_time_ms, clock_running_since
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+          time_control, white_time_ms, black_time_ms, clock_running_since,
+          fen, variant, start_fen
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
         ON CONFLICT (game_id) DO UPDATE SET
           white_player_id = EXCLUDED.white_player_id,
           black_player_id = EXCLUDED.black_player_id,
@@ -428,6 +444,7 @@ router.post('/online/create', async (req, res) => {
           white_time_ms = EXCLUDED.white_time_ms,
           black_time_ms = EXCLUDED.black_time_ms,
           clock_running_since = EXCLUDED.clock_running_since,
+          fen = EXCLUDED.fen, variant = EXCLUDED.variant, start_fen = EXCLUDED.start_fen,
           end_reason = NULL,
           updated_at = CURRENT_TIMESTAMP`,
         [gameCode, isWhite ? playerId : null, isWhite ? null : playerId,
@@ -436,7 +453,7 @@ router.post('/online/create', async (req, res) => {
          'waiting', 'friendly',
          resolvedTimeControl, startingMs, startingMs,
          // The clock only starts once an opponent takes the second seat.
-         null]
+         null, startFen, variant, startFen]
       );
       return true;
     });
@@ -446,8 +463,9 @@ router.post('/online/create', async (req, res) => {
     const kv = getOnlineGameKv();
     await kv.set(gameCode, {
       game_id: gameCode, game_code: gameCode,
-      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      fen: startFen,
       move_history: [], move_count: 0, status: 'waiting', game_mode: 'friendly',
+      variant, start_fen: startFen,
       white_player_id: isWhite ? playerId : null, black_player_id: isWhite ? null : playerId,
       white_player_name: isWhite ? playerName : null, black_player_name: isWhite ? null : playerName,
       white_elo: isWhite ? playerElo || null : null, black_elo: isWhite ? null : playerElo || null,
@@ -455,7 +473,7 @@ router.post('/online/create', async (req, res) => {
       clock_running_since: null,
     });
 
-    res.json({ success: true, gameCode, playerColor, timeControl: resolvedTimeControl });
+    res.json({ success: true, gameCode, playerColor, timeControl: resolvedTimeControl, variant, startFen });
   } catch (error) {
     return handleRouteError(res, error, 'Failed to create online game');
   }
@@ -537,6 +555,8 @@ router.post('/online/join', async (req, res) => {
       white_elo: isWhiteOpen ? playerElo || null : game.white_elo,
       black_elo: isWhiteOpen ? game.black_elo : playerElo || null,
       time_control: timeControl,
+      variant: normalizeVariant(game.variant),
+      start_fen: game.start_fen || null,
       white_time_ms: timed ? (game.white_time_ms ?? startingMs) : null,
       black_time_ms: timed ? (game.black_time_ms ?? startingMs) : null,
       clock_running_since: timed ? new Date() : null,
@@ -547,6 +567,8 @@ router.post('/online/join', async (req, res) => {
       gameCode: normalizedGameCode,
       playerColor: assignedColor,
       timeControl,
+      variant: normalizeVariant(game.variant),
+      startFen: game.start_fen || null,
     });
   } catch (error) {
     return handleRouteError(res, error, 'Failed to join online game');
@@ -621,7 +643,7 @@ router.get('/history/:username', async (req, res) => {
     // games stored by display name) still match when no account exists.
     const name = user ? user.username : username;
     const result = await query(
-      `SELECT game_code, result, game_mode, created_at
+      `SELECT game_code, result, game_mode, created_at, variant
        FROM games
        WHERE white_player_id = $1
           OR black_player_id = $1
@@ -685,6 +707,8 @@ function normalizeGameResponse(row) {
     black_elo: typeof row.black_elo === 'number' ? row.black_elo : null,
     result: row.result || null,
     end_reason: row.end_reason || null,
+    variant: normalizeVariant(row.variant),
+    start_fen: row.start_fen || null,
     time_control: clock.timeControl,
     white_time_ms: clock.whiteMs,
     black_time_ms: clock.blackMs,
@@ -714,7 +738,7 @@ router.get('/by-code/:gameCode', async (req, res) => {
                 game_mode, status, created_at, end_reason,
                 white_player_id, black_player_id,
                 white_player_name, black_player_name,
-                white_elo, black_elo, move_count,
+                white_elo, black_elo, move_count, variant, start_fen,
                 time_control, white_time_ms, black_time_ms, clock_running_since
          FROM active_games WHERE game_id = $1 LIMIT 1`,
         [normalizedCode]
@@ -737,7 +761,7 @@ router.get('/by-code/:gameCode', async (req, res) => {
                       game_mode, status, created_at, end_reason,
                       white_player_id, black_player_id,
                       white_player_name, black_player_name,
-                      white_elo, black_elo, move_count,
+                      white_elo, black_elo, move_count, variant, start_fen,
                       time_control, white_time_ms, black_time_ms, clock_running_since
                FROM active_games WHERE game_id = $1 LIMIT 1`,
               [normalizedCode]
@@ -780,7 +804,8 @@ router.get('/by-code/:gameCode', async (req, res) => {
     try {
       const result = await query(
         `SELECT game_code, result, fen, move_history, game_mode, status, created_at,
-                white_player_id, black_player_id, white_player_name, black_player_name
+                white_player_id, black_player_id, white_player_name, black_player_name,
+                variant, start_fen
          FROM games WHERE game_code = $1 LIMIT 1`,
         [normalizedCode]
       );
@@ -919,7 +944,8 @@ router.post('/:gameId/move', async (req, res) => {
 
     let chess;
     try {
-      chess = new Chess(game.fen);
+      // The stored variant picks the rules: chessops for chess960, chess.js otherwise.
+      chess = gameRules(game.fen, game.variant);
     } catch {
       return errorResponse(res, 500, 'Server game state invalid');
     }
@@ -971,8 +997,8 @@ router.post('/:gameId/move', async (req, res) => {
           game_code, white_player_id, black_player_id,
           white_player_name, black_player_name,
           fen, move_history, status, game_mode,
-          time_control, white_elo, black_elo
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          time_control, white_elo, black_elo, variant, start_fen
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
         ON CONFLICT (game_code)
         DO UPDATE SET
           fen = EXCLUDED.fen, move_history = EXCLUDED.move_history,
@@ -980,11 +1006,13 @@ router.post('/:gameId/move', async (req, res) => {
           time_control = COALESCE(games.time_control, EXCLUDED.time_control),
           white_elo = COALESCE(games.white_elo, EXCLUDED.white_elo),
           black_elo = COALESCE(games.black_elo, EXCLUDED.black_elo),
+          variant = EXCLUDED.variant, start_fen = COALESCE(EXCLUDED.start_fen, games.start_fen),
           updated_at = CURRENT_TIMESTAMP`,
         [gameId, whiteUserId, blackUserId,
          game.white_player_name, game.black_player_name,
          chess.fen(), newHistory, game.status, game.game_mode,
-         game.time_control ?? null, game.white_elo ?? null, game.black_elo ?? null]
+         game.time_control ?? null, game.white_elo ?? null, game.black_elo ?? null,
+         normalizeVariant(game.variant), game.start_fen ?? null]
       );
     } catch (snapErr) {
       console.error('[Games] Persist snapshot failed (non-fatal):', snapErr?.message);
@@ -999,6 +1027,8 @@ router.post('/:gameId/move', async (req, res) => {
       move_count: serverMoveCount + 1,
       status: updatedGame.status || game.status,
       game_mode: game.game_mode,
+      variant: normalizeVariant(game.variant),
+      start_fen: game.start_fen || null,
       white_player_id: game.white_player_id,
       black_player_id: game.black_player_id,
       white_player_name: game.white_player_name,
@@ -1271,7 +1301,7 @@ router.post('/:gameId/end', async (req, res) => {
     if (game.status !== 'playing') return errorResponse(res, 409, 'Game is not active');
 
     let chess;
-    try { chess = new Chess(game.fen); } catch { return errorResponse(res, 500, 'Server game state invalid'); }
+    try { chess = gameRules(game.fen, game.variant); } catch { return errorResponse(res, 500, 'Server game state invalid'); }
 
     if (reason === 'checkmate') {
       const winner = chess.turn() === 'w' ? 'black' : 'white';
@@ -1284,7 +1314,7 @@ router.post('/:gameId/end', async (req, res) => {
       return errorResponse(res, 422, 'Invalid insufficient-material result');
     }
     if (reason === 'threefold_repetition') {
-      const replay = replayStoredHistory(game.move_history);
+      const replay = replayStoredHistory(game.move_history, game.variant, game.start_fen);
       if (!replay || replay.fen() !== game.fen || !replay.isThreefoldRepetition() || result !== 'draw') {
         return errorResponse(res, 422, 'Invalid threefold-repetition result');
       }
@@ -1299,7 +1329,7 @@ router.post('/:gameId/end', async (req, res) => {
       }
     }
     if (reason === 'fivefold_repetition') {
-      const replay = replayStoredHistory(game.move_history);
+      const replay = replayStoredHistory(game.move_history, game.variant, game.start_fen);
       if (!replay || replay.fen() !== game.fen || !replay.isFivefoldRepetition?.() || result !== 'draw') {
         return errorResponse(res, 422, 'Invalid fivefold-repetition result');
       }
@@ -1335,19 +1365,21 @@ router.post('/:gameId/end', async (req, res) => {
       `INSERT INTO games (
         game_code, white_player_id, black_player_id, white_player_name, black_player_name,
         result, fen, move_history, status, game_mode,
-        time_control, white_elo, black_elo
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'completed', $9, $10, $11, $12)
+        time_control, white_elo, black_elo, variant, start_fen
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'completed', $9, $10, $11, $12, $13, $14)
       ON CONFLICT (game_code) DO UPDATE SET
         result = EXCLUDED.result, fen = EXCLUDED.fen, move_history = EXCLUDED.move_history,
         status = 'completed',
         time_control = COALESCE(games.time_control, EXCLUDED.time_control),
         white_elo = COALESCE(games.white_elo, EXCLUDED.white_elo),
         black_elo = COALESCE(games.black_elo, EXCLUDED.black_elo),
+        variant = EXCLUDED.variant, start_fen = COALESCE(EXCLUDED.start_fen, games.start_fen),
         updated_at = CURRENT_TIMESTAMP`,
       [gameId, userIdFromPlayerId(finished.white_player_id), userIdFromPlayerId(finished.black_player_id),
        finished.white_player_name, finished.black_player_name, result, finished.fen,
        finished.move_history || [], finished.game_mode,
-       finished.time_control ?? null, finished.white_elo ?? null, finished.black_elo ?? null]
+       finished.time_control ?? null, finished.white_elo ?? null, finished.black_elo ?? null,
+       normalizeVariant(finished.variant), finished.start_fen ?? null]
     );
     await getOnlineGameKv().del(gameId);
     if (finished.game_mode === 'ranked') scheduleGameAnalysis(gameId);

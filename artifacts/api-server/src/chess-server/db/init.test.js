@@ -304,7 +304,37 @@ describe('initDatabase schema version fast path', () => {
     // A stored version equal to the code's version skips DDL entirely, so any
     // schema addition MUST come with a bump or production never gets it
     // (relying on the per-query self-heal means a guaranteed first failure).
-    expect(Number(SCHEMA_VERSION)).toBeGreaterThan(2);
+    // 11 added the rules variant and chess960 starting position.
+    expect(Number(SCHEMA_VERSION)).toBeGreaterThanOrEqual(11);
+  });
+
+  it('stores the rules variant and chess960 start on games and matchmaking seeks', async () => {
+    // A chess960 game's moves can only be replayed from its shuffled start, and
+    // a chess960 seeker must never be paired with a standard-chess seeker.
+    await initDatabase();
+
+    const texts = queries.map((q) => q.text);
+    for (const name of ['games', 'active_games', 'matchmaking_queue']) {
+      const table = texts.find((t) => t.includes(`CREATE TABLE IF NOT EXISTS ${name} (`));
+      expect(table, name).toContain("variant VARCHAR(20) DEFAULT 'standard'");
+    }
+    for (const name of ['games', 'active_games']) {
+      expect(texts.find((t) => t.includes(`CREATE TABLE IF NOT EXISTS ${name} (`)), name).toContain('start_fen TEXT');
+    }
+
+    // Pre-existing installs are backfilled column by column.
+    for (const [table, column] of [
+      ['games', 'variant'],
+      ['games', 'start_fen'],
+      ['active_games', 'variant'],
+      ['active_games', 'start_fen'],
+      ['matchmaking_queue', 'variant'],
+    ]) {
+      expect(
+        texts.some((t) => t.includes(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column}`)),
+        `${table}.${column}`,
+      ).toBe(true);
+    }
   });
 
   it('creates every table the server queries, so a missing table cannot 500 in production', async () => {

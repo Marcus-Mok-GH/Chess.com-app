@@ -183,6 +183,72 @@ describe('Chess960Game matches chess.js on ordinary chess', () => {
   });
 });
 
+describe('Chess960Game draw rules', () => {
+  // White king c1 with rooks b1/e1, black king a8: rook and king moves can be
+  // shuffled back and forth without touching any pawn.
+  const START = 'k7/8/8/8/8/8/8/1RK1R3 w BE - 0 1';
+  const CYCLE = ['e1e2', 'a8a7', 'e2e1', 'a7a8'];
+
+  it('reports a threefold repetition after the position recurs three times', () => {
+    const game = new Chess960Game(START);
+    for (let round = 0; round < 2; round++) {
+      for (const uci of CYCLE) game.move(uci);
+      expect(game.isThreefoldRepetition()).toBe(false);
+    }
+    for (const uci of CYCLE) game.move(uci);
+    expect(game.isThreefoldRepetition()).toBe(true);
+    expect(game.isDraw()).toBe(true);
+    expect(game.isGameOver()).toBe(true);
+    expect(game.isFivefoldRepetition()).toBe(false);
+  });
+
+  it('does not confuse positions that differ in castling rights', () => {
+    const game = new Chess960Game(START);
+    // Moving the e1 rook gives up that side's castling right, so the position
+    // after one cycle is not the same as the starting position.
+    for (const uci of CYCLE) game.move(uci);
+    expect(game.fen().split(' ')[2]).toBe('B');
+    expect(game.isThreefoldRepetition()).toBe(false);
+  });
+
+  it('keeps the repetition count through undo', () => {
+    const game = new Chess960Game(START);
+    for (let round = 0; round < 3; round++) for (const uci of CYCLE) game.move(uci);
+    expect(game.isThreefoldRepetition()).toBe(true);
+    // Every position of the cycle has now recurred three times, so one step
+    // back is still a repetition; stepping out of the last round is not.
+    game.undo();
+    expect(game.isThreefoldRepetition()).toBe(true);
+    for (let i = 0; i < 4; i++) game.undo();
+    expect(game.isThreefoldRepetition()).toBe(false);
+  });
+
+  it('applies the fifty-move rule from the halfmove clock, unless it is checkmate', () => {
+    // Black is stalemated-or-mated material aside, use a bare rook shuffle.
+    const game = new Chess960Game('k7/8/8/8/8/8/8/K6R w - - 99 60');
+    expect(game.isDrawByFiftyMoves()).toBe(false);
+    game.move('h1h2');
+    expect(game.isDrawByFiftyMoves()).toBe(true);
+    expect(game.isDraw()).toBe(true);
+    expect(game.isDrawBySeventyfiveMoves()).toBe(false);
+
+    // The hundredth halfmove delivering checkmate is still a win: the white
+    // king on b6 covers a7 and b7, so the rook's arrival on g8 mates.
+    const mate = new Chess960Game('k7/8/1K6/8/8/8/8/6R1 w - - 99 60');
+    mate.move('g1g8');
+    expect(mate.isCheckmate()).toBe(true);
+    expect(mate.isDrawByFiftyMoves()).toBe(false);
+    expect(mate.isDraw()).toBe(false);
+  });
+
+  it('treats a position loaded from a FEN as occurring once', () => {
+    const game = new Chess960Game('k7/8/8/8/8/8/8/1RK1R3 w BE - 0 1');
+    expect(game.isThreefoldRepetition()).toBe(false);
+    expect(game.isFivefoldRepetition()).toBe(false);
+    expect(game.isDrawByFiftyMoves()).toBe(false);
+  });
+});
+
 describe('Chess960Game on shuffled positions', () => {
   it('reads the starting position correctly', () => {
     const game = new Chess960Game(chess960StartFen(0)); // bbqnnrkr

@@ -9,7 +9,7 @@ import { LESSON_CATALOG } from '../lessons/lessonCatalog.js';
 // forces a full DDL run (see db/query.js), so a deployment that lands before
 // its migration still repairs itself instead of crashing. Bumping this is
 // what makes that repair happen up front rather than on the first failure.
-export const SCHEMA_VERSION = '10';
+export const SCHEMA_VERSION = '11';
 const SCHEMA_META_KEY = 'schema_version';
 const SCHEMA_META_TABLE = 'schema_meta';
 // Fixed advisory-lock key so concurrent serverless inits serialize instead of
@@ -150,6 +150,8 @@ export async function initDatabase({ force = false } = {}) {
             time_control VARCHAR(20),
             white_elo INTEGER,
             black_elo INTEGER,
+            variant VARCHAR(20) DEFAULT 'standard',
+            start_fen TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
           )
@@ -174,6 +176,10 @@ export async function initDatabase({ force = false } = {}) {
         // need the rating long after the game ended.
         await client.query("ALTER TABLE games ADD COLUMN IF NOT EXISTS time_control VARCHAR(20)");
         await client.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS white_elo INTEGER');
+        // Which rules a game was played under, and where a chess960 game started.
+        // A chess960 game's moves can only be replayed from its shuffled start.
+        await client.query("ALTER TABLE games ADD COLUMN IF NOT EXISTS variant VARCHAR(20) DEFAULT 'standard'");
+        await client.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS start_fen TEXT');
         await client.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS black_elo INTEGER');
         await client.query('ALTER TABLE games ALTER COLUMN game_code TYPE VARCHAR(20)');
         await client.query('ALTER TABLE games ALTER COLUMN result TYPE VARCHAR(20)');
@@ -295,10 +301,13 @@ export async function initDatabase({ force = false } = {}) {
             elo INTEGER DEFAULT 1200,
             is_ranked BOOLEAN DEFAULT true,
             time_control VARCHAR(20) DEFAULT 'unlimited',
+            variant VARCHAR(20) DEFAULT 'standard',
             joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             last_heartbeat TIMESTAMP DEFAULT CURRENT_TIMESTAMP
           )
         `);
+        // A chess960 seeker must only be paired with another chess960 seeker.
+        await client.query("ALTER TABLE matchmaking_queue ADD COLUMN IF NOT EXISTS variant VARCHAR(20) DEFAULT 'standard'");
 
         await client.query(`
           CREATE TABLE IF NOT EXISTS active_games (
@@ -318,6 +327,8 @@ export async function initDatabase({ force = false } = {}) {
             status VARCHAR(20) DEFAULT 'waiting',
             game_mode VARCHAR(20) DEFAULT 'ranked',
             time_control VARCHAR(20) DEFAULT 'unlimited',
+            variant VARCHAR(20) DEFAULT 'standard',
+            start_fen TEXT,
             white_time_ms INTEGER,
             black_time_ms INTEGER,
             clock_running_since TIMESTAMP,
@@ -346,6 +357,8 @@ export async function initDatabase({ force = false } = {}) {
         await client.query('ALTER TABLE active_games ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP');
         await client.query("ALTER TABLE active_games ADD COLUMN IF NOT EXISTS move_count INTEGER DEFAULT 0");
         await client.query("ALTER TABLE active_games ADD COLUMN IF NOT EXISTS time_control VARCHAR(20) DEFAULT 'unlimited'");
+        await client.query("ALTER TABLE active_games ADD COLUMN IF NOT EXISTS variant VARCHAR(20) DEFAULT 'standard'");
+        await client.query('ALTER TABLE active_games ADD COLUMN IF NOT EXISTS start_fen TEXT');
         await client.query('ALTER TABLE active_games ADD COLUMN IF NOT EXISTS white_time_ms INTEGER');
         await client.query('ALTER TABLE active_games ADD COLUMN IF NOT EXISTS black_time_ms INTEGER');
         await client.query('ALTER TABLE active_games ADD COLUMN IF NOT EXISTS clock_running_since TIMESTAMP');

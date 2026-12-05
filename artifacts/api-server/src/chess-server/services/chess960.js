@@ -1,13 +1,46 @@
 /**
- * Chess960 support for the engine.
+ * Chess960 support for the engine and for online games.
  *
  * chess.js cannot load these positions: their castling rights name the rook
  * files, which it rejects. chessops validates them and supplies legal moves
- * for when Stockfish cannot run.
+ * for when Stockfish cannot run. Online games carry a `variant` and, for
+ * chess960, the shuffled `start_fen` their moves must be replayed from.
  */
 
 import { Chess as OpsChess, makeSquare, SquareSet } from "chessops";
 import * as opsFen from "chessops/fen";
+// The server already bundles the frontend's bot modules from here; the rules
+// engine is shared the same way so client and server cannot disagree.
+import {
+  createGame,
+  VARIANT_CHESS960,
+  VARIANT_STANDARD,
+} from '../../../../chess/src/engine/game/gameFactory.js';
+import {
+  chess960StartFen,
+  randomChess960Index,
+} from '../../../../chess/src/engine/chess960/positions.js';
+
+export { VARIANT_CHESS960, VARIANT_STANDARD };
+
+export const STANDARD_START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+/** 'chess960' when asked for, otherwise 'standard'. */
+export function normalizeVariant(variant) {
+  return variant === VARIANT_CHESS960 ? VARIANT_CHESS960 : VARIANT_STANDARD;
+}
+
+/** The position a game of `variant` starts from. Chess960 draws one of the 960. */
+export function startingFenFor(variant) {
+  return normalizeVariant(variant) === VARIANT_CHESS960
+    ? chess960StartFen(randomChess960Index())
+    : STANDARD_START_FEN;
+}
+
+/** The rules engine for a stored position: chessops for chess960, chess.js otherwise. */
+export function gameRules(fen, variant) {
+  return createGame(fen, normalizeVariant(variant));
+}
 
 function loadPosition(fen) {
   const setup = opsFen.parseFen(fen);
@@ -18,7 +51,7 @@ function loadPosition(fen) {
 
 export function isValidChess960Fen(fen) {
   // The FEN is written on a single UCI line, so newlines are never valid.
-  return typeof fen === "string" && !/[\r\n]/.test(fen) && loadPosition(fen) !== null;
+  return typeof fen === 'string' && !/[\r\n]/.test(fen) && loadPosition(fen) !== null;
 }
 
 /**

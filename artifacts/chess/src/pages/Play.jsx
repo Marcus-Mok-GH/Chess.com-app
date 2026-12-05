@@ -190,6 +190,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
           opponentName: botName,
           opponentElo: botElo,
           playerColor: resolvedColor === 'w' ? 'white' : 'black',
+          variant,
+          startFen,
         });
       } catch (error) {
         console.error('[Play] Failed to create local game:', error);

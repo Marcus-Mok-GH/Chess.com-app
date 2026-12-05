@@ -11,7 +11,10 @@ export default function LobbyUI({
   handleSelectMode,
   navigate,
   timeControl = 'unlimited',
-  onSelectTimeControl
+  onSelectTimeControl,
+  // 'standard' (default) or 'chess960'
+  variant = 'standard',
+  onSelectVariant
 }) {
   const t = useT();
   const unableToConnect = error ? error.toLowerCase().includes('unable to connect') : false;
@@ -48,6 +51,23 @@ export default function LobbyUI({
             ))}
           </select>
         </label>
+
+        <label className="select-field">
+          <span className="select-field-label">{t("Variant")}</span>
+          <select
+            aria-label={t("Variant")}
+            value={variant}
+            onChange={(event) => onSelectVariant?.(event.target.value)}
+          >
+            <option value="standard">{t("Standard")}</option>
+            <option value="chess960">{t("Chess960")}</option>
+          </select>
+        </label>
+        {variant === 'chess960' && (
+          <p className="lobby-variant-note">
+            {t("The back-rank pieces start in a shuffled position. Castle by moving your king onto its rook.")}
+          </p>
+        )}
 
         {error && unableToConnect && (
           <div className="error-message error-message-important">

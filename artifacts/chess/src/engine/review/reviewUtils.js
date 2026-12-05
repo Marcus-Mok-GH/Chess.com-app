@@ -1,15 +1,18 @@
-import { Chess } from 'chess.js';
 import { normalizeMoveHistory, getMoveFromEntry, getSanFromEntry } from '../game/moveHistory';
+import { createGame } from '../game/gameFactory';
 
 /**
  * Replays a stored move history and returns every position of the game.
+ *
+ * Pass `variant` and `startFen` for a chess960 game: its moves are only legal
+ * from the shuffled position it started from.
  *
  * @returns {{ fens: string[], sans: string[], ucis: string[] }}
  *   `fens` has length N + 1 (start position plus one FEN after each played
  *   move); `sans` and `ucis` have length N.
  */
-export function buildReviewPositions(moveHistory) {
-  const game = new Chess();
+export function buildReviewPositions(moveHistory, { variant, startFen } = {}) {
+  const game = createGame(startFen, variant);
   const fens = [game.fen()];
   const sans = [];
   const ucis = [];

@@ -56,6 +56,7 @@ export default function OnlineChessGame({
         makeMove,
         colorCode,
         moveInFlightRef,
+        setGameVariant,
         restoredMeta,
     } = useGameCore(gameId, playerId, playerColor, settings);
 
@@ -147,7 +148,12 @@ export default function OnlineChessGame({
                 // contain a snapshot from a previous match when a game code is reused,
                 // so stale client history must never veto a fresh server snapshot.
                 appliedMoveCountRef.current = serverMoveCount;
-                setGame(buildGameFromHistory(history, data.fen));
+                // The server record says which rules apply before its moves are replayed.
+                setGameVariant(data.variant, data.start_fen);
+                setGame(buildGameFromHistory(history, data.fen, {
+                    variant: data.variant,
+                    startFen: data.start_fen,
+                }));
                 setMoveHistory(history);
                 if (data.status === "ended" || data.status === "completed") {
                     setGameStatus("ended");
@@ -384,7 +390,10 @@ export default function OnlineChessGame({
 
                 appliedMoveCountRef.current = serverMoveCount;
 
-                setGame(buildGameFromHistory(serverHistory, data.fen));
+                setGame(buildGameFromHistory(serverHistory, data.fen, {
+                    variant: data.variant,
+                    startFen: data.start_fen,
+                }));
                 setMoveHistory(serverHistory);
 
                 const lastEntry = serverHistory[serverHistory.length - 1];
@@ -461,15 +470,36 @@ export default function OnlineChessGame({
     }, [game, playerColor]);
 
     const triggerAnimation = useCallback((move) => {
-        const id = animationIdRef.current++;
-        setAnimatingPieces((prev) => [
-            ...prev,
-            {
-                id,
+        const animations = [];
+        // Castling moves two pieces. chess.js only flags it, so the rook is
+        // assumed to start on the a- or h-file; the chess960 engine also
+        // reports where each piece ends up, because its rooks start anywhere.
+        const castle = move.flags && (move.flags.includes("k") || move.flags.includes("q"));
+        if (castle) {
+            const queenSide = move.flags.includes("q");
+            const rank = move.color === "w" ? "1" : "8";
+            animations.push(
+                {
+                    piece: { type: "k", color: move.color },
+                    fromSquare: move.from,
+                    toSquare: move.kingTo || (queenSide ? "c" : "g") + rank,
+                },
+                {
+                    piece: { type: "r", color: move.color },
+                    fromSquare: move.rookFrom || (queenSide ? "a" : "h") + rank,
+                    toSquare: move.rookTo || (queenSide ? "d" : "f") + rank,
+                },
+            );
+        } else {
+            animations.push({
                 piece: { type: move.piece, color: move.color },
                 fromSquare: move.from,
                 toSquare: move.to,
-            },
+            });
+        }
+        setAnimatingPieces((prev) => [
+            ...prev,
+            ...animations.map((animation) => ({ ...animation, id: animationIdRef.current++ })),
         ]);
     }, []);
 
@@ -559,6 +589,13 @@ export default function OnlineChessGame({
             const isPlayerTurn = game.turn() === colorCode;
             if (!isPlayerTurn && !premovesEnabled) return;
             const piece = game.get(square);
+            // A legal target plays the move even when it holds one of your own
+            // pieces: in chess960 castling is the king moving onto its rook.
+            // This is checked before selecting, which would just select the rook.
+            if (selectedSquare && possibleMoves.includes(square)) {
+                handlePieceDrop(selectedSquare, square);
+                return;
+            }
             if (piece && piece.color === colorCode) {
                 if (square === selectedSquare) {
                     setSelectedSquare(null);
@@ -574,10 +611,6 @@ export default function OnlineChessGame({
                         ? game.moves({ square, verbose: true }).map((m) => m.to)
                         : premoveTargets(game.fen(), colorCode, square),
                 );
-                return;
-            }
-            if (selectedSquare && possibleMoves.includes(square)) {
-                handlePieceDrop(selectedSquare, square);
                 return;
             }
             setSelectedSquare(null);
