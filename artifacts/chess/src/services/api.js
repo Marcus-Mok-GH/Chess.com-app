@@ -325,10 +325,10 @@ class ApiService {
             headers,
         });
     }
-    async getEngineMove({ fen, bot, debug, history }) {
+    async getEngineMove({ fen, bot, debug, history, chess960 = false }) {
         return this.request("/engine/move", {
             method: "POST",
-            body: JSON.stringify({ fen, bot, debug, history }),
+            body: JSON.stringify({ fen, bot, debug, history, chess960 }),
         });
     }
 

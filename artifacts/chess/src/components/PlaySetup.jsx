@@ -13,6 +13,9 @@ export default function PlaySetup({
   onCustomEloChange,
   playerColor,
   onSelectColor,
+  // 'standard' (default) or 'chess960'
+  variant = 'standard',
+  onSelectVariant,
   onStart,
   onBack,
   isLoggedIn,
@@ -79,6 +82,33 @@ export default function PlaySetup({
               <span className="color-btn-emoji" aria-hidden="true">🎲</span>
               {t("Random")}</button>
           </div>
+        </div>
+
+        <div className="play-setup-section">
+          <h3 className="play-setup-label">{t("Variant")}</h3>
+          <div className="color-choice" role="group" aria-label={t("Variant")}>
+            <button
+              type="button"
+              className={`color-btn ${variant !== 'chess960' ? 'selected' : ''}`}
+              onClick={() => onSelectVariant?.('standard')}
+              aria-pressed={variant !== 'chess960'}
+            >
+              <span className="color-btn-emoji" aria-hidden="true">♟</span>
+              {t("Standard")}</button>
+            <button
+              type="button"
+              className={`color-btn ${variant === 'chess960' ? 'selected' : ''}`}
+              onClick={() => onSelectVariant?.('chess960')}
+              aria-pressed={variant === 'chess960'}
+            >
+              <span className="color-btn-emoji" aria-hidden="true">🔀</span>
+              {t("Chess960")}</button>
+          </div>
+          {variant === 'chess960' && (
+            <p className="play-setup-subtitle">
+              {t("The back-rank pieces start in a shuffled position. Castle by moving your king onto its rook.")}
+            </p>
+          )}
         </div>
 
         <div className="play-setup-actions">

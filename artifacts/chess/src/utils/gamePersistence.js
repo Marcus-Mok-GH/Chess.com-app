@@ -45,6 +45,10 @@ export function saveLocalGame(state) {
     moveHistory: Array.isArray(state.moveHistory) ? state.moveHistory : [],
     playerColor: state.playerColor || 'w',
     boardOrientation: state.boardOrientation || 'white',
+    variant: state.variant || 'standard',
+    // The shuffled starting position of a chess960 game; its moves can only be
+    // replayed from there.
+    startFen: state.startFen || null,
     botId: state.botId || null,
     botName: state.botName || null,
     customElo: state.customElo ?? null,

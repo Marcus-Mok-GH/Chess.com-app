@@ -10,6 +10,8 @@ import PlaySetup from '../components/PlaySetup';
 import { BOTS, canAccessBot, createCustomBot } from '../engine/bots/bots';
 import { getSubscription } from '../engine/coach/coachAI';
 import { generateGameId } from '../engine/game/gameId';
+import { VARIANT_STANDARD, VARIANT_CHESS960 } from '../engine/game/gameFactory';
+import { chess960StartFen, randomChess960Index } from '../engine/chess960/positions';
 import { resolvePlayerColor } from '../utils/playerColor';
 import api from '../services/api';
 import {
@@ -19,6 +21,8 @@ import {
 } from '../utils/gamePersistence';
 
 import './Play.css';
+
+const STANDARD_START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 function botFromSetup(setup) {
   if (!setup) return BOTS.find((b) => b.id === 'nelson') || BOTS[0];
@@ -74,6 +78,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
         selectedBot: initialSetup.selectedBot,
         customElo: initialSetup.customElo,
         playerColor: initialSetup.playerColor,
+        variant: initialSetup.variant,
+        startFen: initialSetup.startFen,
       };
     }
     if (resumedFromStorage) {
@@ -81,6 +87,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
         selectedBot: botFromSetup(resumedFromStorage),
         customElo: resumedFromStorage.customElo ?? 1000,
         playerColor: resumedFromStorage.playerColor || 'w',
+        variant: resumedFromStorage.variant,
+        startFen: resumedFromStorage.startFen,
       };
     }
     return null;
@@ -91,6 +99,10 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
   // Games resumed from a link skip the choice so New Game returns to bot setup.
   const [playMode, setPlayMode] = useState(effectiveGameId ? 'bots' : null);
   const [playerColor, setPlayerColor] = useState(mergedSetup?.playerColor || 'w');
+  const [variant, setVariant] = useState(mergedSetup?.variant || VARIANT_STANDARD);
+  // The shuffled position drawn for the game being started; kept in state so
+  // the game can be mounted in place, not only through navigation state.
+  const [startFen, setStartFen] = useState(mergedSetup?.startFen ?? null);
   const [customElo, setCustomElo] = useState(mergedSetup?.customElo ?? 1000);
   const [selectedBot, setSelectedBot] = useState(
     () => mergedSetup?.selectedBot || BOTS.find((b) => b.id === 'nelson') || BOTS[0],
@@ -108,12 +120,19 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
     }
     // 'random' resolves to a concrete color at start (rerolled on every New Game)
     const resolvedColor = resolvePlayerColor(playerColor);
+    // A chess960 game draws one of the 960 starting positions now; the game
+    // keeps it for its whole lifetime.
+    const startFen = variant === VARIANT_CHESS960 ? chess960StartFen(randomChess960Index()) : null;
+    setStartFen(startFen);
+    const startingFen = startFen || STANDARD_START_FEN;
     if (!user) {
       const gameId = activeGameId || generateGameId();
       // Seed localStorage so a mid-game refresh restores setup + empty board
       saveLocalGame({
         gameId,
-        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        fen: startingFen,
+        variant,
+        startFen,
         moveHistory: [],
         playerColor: resolvedColor,
         boardOrientation: resolvedColor === 'w' ? 'white' : 'black',
@@ -129,6 +148,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
           selectedBot,
           customElo,
           playerColor: resolvedColor,
+          variant,
+          startFen,
         },
       });
 
@@ -148,7 +169,9 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
 
     saveLocalGame({
       gameId,
-      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      fen: startingFen,
+      variant,
+      startFen,
       moveHistory: [],
       playerColor: resolvedColor,
       boardOrientation: resolvedColor === 'w' ? 'white' : 'black',
@@ -179,6 +202,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
         selectedBot,
         customElo,
         playerColor: resolvedColor,
+        variant,
+        startFen,
       },
     });
 
@@ -200,6 +225,7 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
     }
     setPhase('setup');
     setActiveGameId(null);
+    setStartFen(null);
     navigate('/play', { replace: true });
   }
 
@@ -230,6 +256,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
             onCustomEloChange={setCustomElo}
             playerColor={playerColor}
             onSelectColor={setPlayerColor}
+            variant={variant}
+            onSelectVariant={setVariant}
             onStart={handleStart}
             onBack={() => setPlayMode(null)}
             isLoggedIn={isLoggedIn}
@@ -251,6 +279,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
             initialCustomElo={customElo}
             initialBoardOrientation={boardOrientation}
             initialPlayerColor={playerColor}
+            initialVariant={mergedSetup?.variant || variant}
+            initialStartFen={mergedSetup?.startFen || startFen}
             onUiStateChange={setUiState}
             isLoggedIn={isLoggedIn}
           />

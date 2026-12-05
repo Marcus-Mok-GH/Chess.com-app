@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { cloneGame } from '../../engine/game/gameFactory';
 
 const UCI_MOVE_REGEX = /^[a-h][1-8][a-h][1-8][qrbn]?$/i;
 
@@ -51,7 +52,7 @@ export function getMoveCoords(gameInstance, move) {
     return { from: parsed.from, to: parsed.to };
   }
   if (typeof parsed === 'string') {
-    const tempGame = new Chess(gameInstance.fen());
+    const tempGame = cloneGame(gameInstance);
     const applied = tempGame.move(parsed);
     if (applied) {
       return { from: applied.from, to: applied.to };

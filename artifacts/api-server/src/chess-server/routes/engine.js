@@ -10,6 +10,7 @@ import { computeScriptedMove } from '../../../../chess/src/engine/bots/scriptedM
 import { selectBrilliantMove } from '../../../../chess/src/engine/bots/brilliantMove.js';
 import { selectStallMove } from '../../../../chess/src/engine/bots/stallMove.js';
 import { selectMimicMove, MIMIC_MULTIPV } from '../../../../chess/src/engine/bots/mimicMove.js';
+import { isValidChess960Fen, chess960FallbackMove } from '../services/chess960.js';
 
 // Resolve paths at module load time so they survive esbuild bundling.
 const _require = createRequire(import.meta.url);
@@ -161,7 +162,7 @@ function shouldUseFallback(error) {
   return /stockfish|worker|wasm|enoent|spawn/.test(message);
 }
 
-function runEngine(fen, searchParams, bot, timeoutMs, { multiPv = 0 } = {}) {
+function runEngine(fen, searchParams, bot, timeoutMs, { multiPv = 0, chess960 = false } = {}) {
   return new Promise((resolve, reject) => {
     if (!STOCKFISH_BIN || !WORKER_SCRIPT) {
       return reject(new Error(`Stockfish binary or worker script not found. BIN: ${STOCKFISH_BIN}, WORKER: ${WORKER_SCRIPT}`));
@@ -237,6 +238,9 @@ function runEngine(fen, searchParams, bot, timeoutMs, { multiPv = 0 } = {}) {
     const commands = [
       'setoption name Hash value 8',
       'setoption name Threads value 1',
+      // Must be set before `uci`: Stockfish reports its castling moves in the
+      // king-takes-rook form only when chess960 mode is on.
+      ...(chess960 ? ['setoption name UCI_Chess960 value true'] : []),
     ];
     if (bot?.playStyle) {
       const safeDepth = Math.min(Math.max(Number(bot.depth) || 1, 1), 20);
@@ -264,7 +268,22 @@ export async function computeManagedBotMove(fen, elo = 1200) {
 // Local bot games are intentionally available to guests. The concurrency
 // guard still protects the serverless engine from unbounded parallel work.
 router.post('/move', engineConcurrency, async (req, res) => {
-  const { fen, bot, debug } = req.body || {};
+  const { fen, bot: requestedBot, debug, chess960 } = req.body || {};
+  // A chess960 position. chess.js cannot load it, so it is validated with
+  // chessops, and Stockfish searches it with UCI_Chess960 enabled.
+  const is960 = chess960 === true;
+  // The personality bots (scripted openings, Mr. Brilliant, Stallfish, Mimic)
+  // are built on ordinary-chess logic, so in chess960 every bot keeps its
+  // strength but plays plain engine moves.
+  const bot = is960
+    ? {
+        name: requestedBot?.name,
+        depth: requestedBot?.depth,
+        nodes: requestedBot?.nodes,
+        maxStrength: requestedBot?.maxStrength,
+        playStyle: requestedBot?.playStyle,
+      }
+    : requestedBot;
   // SAN moves played so far, for stall bots to avoid threefold repetition.
   // Sanitised and capped; anything else is ignored.
   const history = Array.isArray(req.body?.history)
@@ -274,7 +293,9 @@ router.post('/move', engineConcurrency, async (req, res) => {
   const searchParams = getSearchParams(bot);
   try {
     if (!fen) return errorResponse(res, 400, 'Missing required field: fen');
-    if (!isValidFen(fen)) return errorResponse(res, 400, 'Invalid FEN string');
+    if (is960 ? !isValidChess960Fen(fen) : !isValidFen(fen)) {
+      return errorResponse(res, 400, 'Invalid FEN string');
+    }
 
     // Scripted personalities (e.g. the Bongcloud + donation preamble) answer
     // before the engine whenever the position matches their script.
@@ -309,7 +330,7 @@ router.post('/move', engineConcurrency, async (req, res) => {
     const multiPv = bot?.brilliant ? BRILLIANT_MULTIPV : bot?.stall ? STALL_MULTIPV : bot?.mimic ? MIMIC_MULTIPV : 0;
     if (debug) console.log('[Engine] FEN:', fen, '| Search:', searchParams);
 
-    const result = await runEngine(fen, searchParams, bot, TIMEOUT_MS, { multiPv });
+    const result = await runEngine(fen, searchParams, bot, TIMEOUT_MS, { multiPv, chess960: is960 });
 
     // Mr. Brilliant plays the flashiest sacrifice the evaluation can afford
     // (multiPv > 0); Stallfish plays the move that keeps the game alive,
@@ -390,7 +411,7 @@ router.post('/move', engineConcurrency, async (req, res) => {
           });
         }
       }
-      const bestMove = getFallbackMove(fen);
+      const bestMove = is960 ? chess960FallbackMove(fen) : getFallbackMove(fen);
       if (bestMove) {
         console.warn('[Engine] Stockfish unavailable; returning a legal fallback move:', error.message);
         return res.json({

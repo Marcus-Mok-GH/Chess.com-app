@@ -1,3 +1,10 @@
+[2026-12-05] - Chess960 against bots
+
+- Play → Bots has a new "Variant" choice: Standard or Chess960. A Chess960 game starts from one of the 960 shuffled positions, drawn afresh for every new game.
+- Castle by moving your king onto its own rook, by dragging it there or by clicking the king and then the rook. The king and rook finish on the usual files.
+- Games are saved with their variant and starting position, so refreshing or resuming restores the same position and Undo replays from it.
+- In Chess960 every bot keeps its strength but plays plain engine moves: the scripted openings, Mr. Brilliant, Stallfish and Mimic behaviours are built for ordinary chess and are not available yet. Coach bots do not analyse moves in Chess960 yet.
+
 [2026-11-29] - Chess.com-style arrows and square circles
 
 - Right-click and drag on any board to draw an arrow; right-click a single square to circle it. Hold Shift for green, Ctrl (or Cmd on Mac) for red, or Alt for blue; otherwise arrows and circles are yellow. Redrawing the same arrow or circle erases it, and a left-click or the next move clears everything.

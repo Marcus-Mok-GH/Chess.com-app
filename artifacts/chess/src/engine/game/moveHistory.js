@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { createGame } from './gameFactory';
 
 function looksLikePgn(value) {
   if (typeof value !== 'string') return false;
@@ -166,9 +167,10 @@ export function toDetailedMoveHistory(history) {
     .filter(Boolean);
 }
 
-export function toSanHistory(history) {
+export function toSanHistory(history, variant, startFen) {
   const normalized = normalizeMoveHistory(history);
-  const game = new Chess();
+  // A chess960 game's moves are only legal from its shuffled start.
+  const game = createGame(startFen, variant);
   const sanMoves = [];
 
   normalized.forEach((entry) => {
@@ -188,8 +190,13 @@ export function toSanHistory(history) {
   return sanMoves;
 }
 
-export function buildGameFromHistory(history, fallbackFen = null) {
-  const game = new Chess();
+/**
+ * Replays `history` from the starting position. Pass `variant` and
+ * `startFen` for a chess960 game; without them the moves are replayed as
+ * ordinary chess, which would silently produce a different position.
+ */
+export function buildGameFromHistory(history, fallbackFen = null, { variant, startFen } = {}) {
+  const game = createGame(startFen, variant);
   const normalized = normalizeMoveHistory(history);
 
   for (const entry of normalized) {
@@ -206,7 +213,7 @@ export function buildGameFromHistory(history, fallbackFen = null) {
 
   if (fallbackFen && game.fen() !== fallbackFen) {
     try {
-      return new Chess(fallbackFen);
+      return createGame(fallbackFen, variant);
     } catch {
       return game;
     }

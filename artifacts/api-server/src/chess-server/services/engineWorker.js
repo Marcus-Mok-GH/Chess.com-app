@@ -16,6 +16,7 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Chess } from "chess.js";
+import { isValidChess960Fen } from "./chess960.js";
 
 const _require = createRequire(import.meta.url);
 const _dirname =
@@ -73,6 +74,8 @@ export function isStockfishConfigured() {
  * @param {number} [options.timeoutMs=10000] - Hard timeout for the worker.
  * @param {boolean} [options.multiPv=false] - Request MultiPV output (all root moves scored).
  * @param {string[]} [options.setoptions] - Extra `setoption name X value Y` commands.
+ * @param {boolean} [options.chess960=false] - Search a chess960 position: enables UCI_Chess960
+ *   and validates the FEN with chessops instead of chess.js.
  * @returns {Promise<{ bestMove: string, candidates: Array<{move:string,score:number,depth:number,pv?:string[]}> }>}
  */
 export function runEngine(fen, options = {}) {
@@ -83,11 +86,16 @@ export function runEngine(fen, options = {}) {
     timeoutMs = 10000,
     multiPv = false,
     setoptions = [],
+    chess960 = false,
   } = options;
 
   return new Promise((resolve, reject) => {
     if (typeof fen !== "string" || /[\r\n]/.test(fen)) return reject(new Error("Invalid FEN."));
-    try { new Chess(fen); } catch { return reject(new Error("Invalid FEN.")); }
+    if (chess960) {
+      if (!isValidChess960Fen(fen)) return reject(new Error("Invalid FEN."));
+    } else {
+      try { new Chess(fen); } catch { return reject(new Error("Invalid FEN.")); }
+    }
     if (!isStockfishConfigured()) {
       return reject(new Error("Stockfish binary or worker script not found."));
     }
@@ -177,6 +185,9 @@ export function runEngine(fen, options = {}) {
     const commands = [
       "setoption name Hash value 16",
       "setoption name Threads value 1",
+      // Must be set before `uci`: Stockfish reports its castling moves in the
+      // king-takes-rook form only when chess960 mode is on.
+      ...(chess960 ? ["setoption name UCI_Chess960 value true"] : []),
       ...setoptions,
       "uci",
       "ucinewgame",

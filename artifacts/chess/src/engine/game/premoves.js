@@ -1,4 +1,4 @@
-import { Chess } from 'chess.js';
+import { createGame } from './gameFactory';
 
 // A premove is a move the player queues while it is the opponent's turn. It is
 // never applied speculatively: the position is validated only once the turn
@@ -37,12 +37,12 @@ export function createPremove(from, to, promotion) {
 export function premoveTargets(fen, colorCode, square) {
   if (!fen || !square || (colorCode !== 'w' && colorCode !== 'b')) return [];
   try {
-    const position = new Chess(fen);
+    const position = createGame(fen);
     const piece = position.get(square);
     if (!piece || piece.color !== colorCode) return [];
     const fields = fen.split(' ');
     fields[1] = colorCode;
-    const asPlayerTurn = new Chess(fields.join(' '));
+    const asPlayerTurn = createGame(fields.join(' '));
     return asPlayerTurn.moves({ square, verbose: true }).map((move) => move.to);
   } catch {
     return [];
@@ -56,7 +56,7 @@ export function premoveTargets(fen, colorCode, square) {
 export function isPremoveLegal(fen, premove) {
   if (!fen || !premove) return false;
   try {
-    const position = new Chess(fen);
+    const position = createGame(fen);
     const applied = position.move({
       from: premove.from,
       to: premove.to,

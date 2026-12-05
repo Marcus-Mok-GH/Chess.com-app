@@ -2,7 +2,6 @@ import haptics from '../utils/haptics';
 import { forwardRef, useImperativeHandle, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ChessBoard from './ChessBoard';
-import { Chess } from 'chess.js';
 import { useSettings } from '../contexts/SettingsContext';
 import { playSoundEffect } from '../utils/sound';
 import MoveHistory from './MoveHistory';
@@ -16,6 +15,8 @@ import { resolveActiveBot, hasProvocationTriggered } from '../engine/bots/awaken
 import { getCoachingFeedback } from '../engine/coach/coachAI';
 import { generateGameId } from '../engine/game/gameId';
 import { normalizeMoveHistory, toSanHistory, toStoredMoveHistory, buildGameFromHistory, lastMoveSquareStyles } from '../engine/game/moveHistory';
+import { createGame, cloneGame, VARIANT_STANDARD, VARIANT_CHESS960 } from '../engine/game/gameFactory';
+import { chess960StartFen, randomChess960Index } from '../engine/chess960/positions';
 import { useUser } from '../contexts/UserContext';
 import api from '../services/api';
 import {
@@ -54,6 +55,10 @@ function ChessGame(
     onUiStateChange,
     initialGameId,
     isLoggedIn,
+    // 'standard' (default) or 'chess960'; a chess960 game may be given a fixed
+    // starting position, otherwise one of the 960 is drawn at random.
+    initialVariant,
+    initialStartFen,
   },
   ref,
 ) {
@@ -85,12 +90,21 @@ function ChessGame(
   const startingHistory = restoredSnapshot
     ? normalizeMoveHistory(restoredSnapshot.moveHistory)
     : [];
+  // The variant is fixed for the life of a game: a chess960 game's moves are
+  // only legal from the shuffled position it started from.
+  const startingVariant = restoredSnapshot?.variant || initialVariant || VARIANT_STANDARD;
+  const startingStartFen = startingVariant === VARIANT_CHESS960
+    ? restoredSnapshot?.startFen || initialStartFen || chess960StartFen(randomChess960Index())
+    : undefined;
   const startingGame = (() => {
     try {
       if (restoredSnapshot && (startingHistory.length > 0 || restoredSnapshot.fen)) {
-        return buildGameFromHistory(startingHistory, restoredSnapshot.fen);
+        return buildGameFromHistory(startingHistory, restoredSnapshot.fen, {
+          variant: startingVariant,
+          startFen: startingStartFen,
+        });
       }
-      return new Chess();
+      return createGame(startingStartFen, startingVariant);
     } catch (error) {
       console.error('Failed to initialize chess game:', error);
       return null;
@@ -98,6 +112,8 @@ function ChessGame(
   })();
 
   const [game, setGame] = useState(() => startingGame);
+  const variantRef = useRef(startingVariant);
+  const startFenRef = useRef(startingStartFen);
   const [boardOrientation, setBoardOrientation] = useState(startingOrientation);
   const [playerColor, setPlayerColor] = useState(startingColor);
   const [selectedBot, setSelectedBot] = useState(() => {
@@ -241,6 +257,8 @@ function ChessGame(
       moveHistory: toStoredMoveHistory(currentHistory),
       playerColor: playerColorRef.current,
       boardOrientation: boardOrientationRef.current,
+      variant: variantRef.current,
+      startFen: startFenRef.current,
       botId: bot?.id || null,
       botName: bot?.id === 'custom' ? `Custom Bot (${customEloRef.current})` : bot?.name,
       customElo: customEloRef.current,
@@ -296,8 +314,13 @@ function ChessGame(
       const local = loadLocalGame(gameId);
       if (local) {
         const normalizedHistory = normalizeMoveHistory(local.moveHistory);
-        const restoredGame = buildGameFromHistory(normalizedHistory, local.fen);
+        const restoredGame = buildGameFromHistory(normalizedHistory, local.fen, {
+          variant: local.variant,
+          startFen: local.startFen,
+        });
         if (!isMounted) return;
+        if (local.variant) variantRef.current = local.variant;
+        if (local.startFen) startFenRef.current = local.startFen;
 
         setGame(restoredGame);
         setMoveHistory(normalizedHistory);
@@ -417,7 +440,10 @@ function ChessGame(
           mimic: bot.mimic,
         },
         debug: settingsRef.current.debugMode,
-        history: toSanHistory(moveHistoryRef.current),
+        // The server enables Stockfish's chess960 mode and skips its
+        // standard-chess bot personalities for these positions.
+        chess960: variantRef.current === VARIANT_CHESS960,
+        history: toSanHistory(moveHistoryRef.current, variantRef.current, startFenRef.current),
       });
 
       const { bestMove, brilliant: playedBrilliant, refusedEnding, mimic: mimicInfo, debugInfo: newDebugInfo } = response;
@@ -431,7 +457,10 @@ function ChessGame(
 
       if (bestMove) {
         const history = Array.isArray(moveHistoryRef.current) ? moveHistoryRef.current : [];
-        const newGame = buildGameFromHistory(history, fen);
+        const newGame = buildGameFromHistory(history, fen, {
+          variant: variantRef.current,
+          startFen: startFenRef.current,
+        });
         const moveResult = applyEngineMove(newGame, bestMove);
 
         if (!moveResult) {
@@ -601,6 +630,9 @@ function ChessGame(
 
   const requestCoachingFeedback = useCallback(async (fenBefore, move, history) => {
     if (!selectedBotRef.current.isCoach) return;
+    // The coach's server-side analysis assumes ordinary chess, so it stays
+    // quiet in chess960 instead of failing on every move.
+    if (variantRef.current === VARIANT_CHESS960) return;
     if (!user) {
       navigate('/login');
       return;
@@ -609,9 +641,14 @@ function ChessGame(
     setIsCoachingLoading(true);
     setBotMessage('Analyzing your move...');
     try {
-      const feedback = await getCoachingFeedback(fenBefore, move, toSanHistory(history), (streamedText) => {
-        setBotMessage(streamedText);
-      });
+      const feedback = await getCoachingFeedback(
+        fenBefore,
+        move,
+        toSanHistory(history),
+        (streamedText) => {
+          setBotMessage(streamedText);
+        },
+      );
       if (feedback) {
         setBotMessage(feedback);
         setCoachingTip(feedback);
@@ -684,7 +721,7 @@ function ChessGame(
     };
 
     try {
-      const gameCopy = new Chess(game.fen());
+      const gameCopy = cloneGame(game, variantRef.current);
       const move = gameCopy.move(moveAttempt);
 
       if (move) {
@@ -750,7 +787,17 @@ function ChessGame(
 
       const piece = game.get(square);
 
-      // 1. Selection logic: if clicking our own piece, always select it.
+      // 1. Move logic: with a selection, a legal target plays the move, or
+      //    queues a premove when it is the opponent's turn. This is checked
+      //    before selection because in chess960 castling is the one legal
+      //    move whose target holds one of your own pieces: the king moves
+      //    onto its rook.
+      if (selectedSquare && possibleMoves.includes(square)) {
+        handlePieceDrop(selectedSquare, square);
+        return;
+      }
+
+      // 2. Selection: clicking our own piece selects it.
       if (piece && piece.color === playerColor) {
         if (square === selectedSquare) {
           setSelectedSquare(null);
@@ -759,19 +806,12 @@ function ChessGame(
         }
         setSelectedSquare(square);
         haptics.select();
-        // On the opponent's turn chess.js has no moves for our pieces, so
-        // preview premove targets from the player's own perspective instead.
+        // On the opponent's turn the rules engine has no moves for our pieces,
+        // so preview premove targets from the player's own perspective.
         const moves = isPlayerTurn
           ? game.moves({ square, verbose: true }).map((m) => m.to)
           : premoveTargets(game.fen(), playerColor, square);
         setPossibleMoves(moves);
-        return;
-      }
-
-      // 2. Move logic: with a selection, a legal target plays the move, or
-      // queues a premove when it is the opponent's turn.
-      if (selectedSquare && possibleMoves.includes(square)) {
-        handlePieceDrop(selectedSquare, square);
         return;
       }
 
@@ -788,7 +828,11 @@ function ChessGame(
     clearLocalGame(gameId);
     setGameId(newId);
     navigate('/game/' + newId + '?mode=local', { replace: true });
-    const newGame = new Chess();
+    // A new chess960 game starts from a freshly shuffled position.
+    if (variantRef.current === VARIANT_CHESS960) {
+      startFenRef.current = chess960StartFen(randomChess960Index());
+    }
+    const newGame = createGame(startFenRef.current, variantRef.current);
     setGame(newGame);
     setMoveHistory([]);
     setSelectedSquare(null);
@@ -811,6 +855,8 @@ function ChessGame(
         moveHistory: [],
         playerColor: playerColorRef.current,
         boardOrientation: boardOrientationRef.current,
+        variant: variantRef.current,
+        startFen: startFenRef.current,
         botId: selectedBotRef.current?.id,
         botName: selectedBotRef.current?.name,
         customElo: customEloRef.current,
@@ -834,7 +880,10 @@ function ChessGame(
   }, [hasResigned, game, selectedBot, saveGameToDatabase, playerColor]);
 
   const handleUndo = useCallback(() => {
-    const gameCopy = buildGameFromHistory(moveHistory, game.fen());
+    const gameCopy = buildGameFromHistory(moveHistory, game.fen(), {
+      variant: variantRef.current,
+      startFen: startFenRef.current,
+    });
     gameCopy.undo();
     gameCopy.undo();
     setGame(gameCopy);
@@ -873,6 +922,7 @@ function ChessGame(
       const response = await api.getEngineMove({
         fen: game.fen(),
         bot: { name: 'Hint', depth: 8, nodes: 5000 },
+        chess960: variantRef.current === VARIANT_CHESS960,
         debug: false,
       });
 

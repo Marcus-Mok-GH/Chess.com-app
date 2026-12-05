@@ -43,18 +43,19 @@ export function usePieceAnimations() {
     const isCastle = moveData.flags && (moveData.flags.includes('k') || moveData.flags.includes('q'));
     if (isCastle) {
       const queenSide = moveData.flags.includes('q');
-      const rookFrom = moveData.color === 'w'
-        ? (queenSide ? 'a1' : 'h1')
-        : (queenSide ? 'a8' : 'h8');
-      const rookTo = moveData.color === 'w'
-        ? (queenSide ? 'd1' : 'f1')
-        : (queenSide ? 'd8' : 'f8');
+      const rank = moveData.color === 'w' ? '1' : '8';
+      // chess.js only flags castling, so the rook is assumed to start on the
+      // a- or h-file. The chess960 engine also reports where each piece ends
+      // up, because its rooks start on any file.
+      const kingTo = moveData.kingTo || (queenSide ? 'c' : 'g') + rank;
+      const rookFrom = moveData.rookFrom || (queenSide ? 'a' : 'h') + rank;
+      const rookTo = moveData.rookTo || (queenSide ? 'd' : 'f') + rank;
 
       animations.push({
         id: animationIdRef.current++,
         piece: { type: 'k', color: moveData.color },
         fromSquare: moveData.from,
-        toSquare: moveData.to,
+        toSquare: kingTo,
       });
 
       animations.push({
