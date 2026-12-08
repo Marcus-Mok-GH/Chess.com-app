@@ -1,3 +1,8 @@
+[2026-12-08] - A way out of a game that is not the browser's Back button
+
+- Game screens hide the app's navigation to give the board the full window, which left the browser's Back button as the only way out. The game panel now has a compact **Home** control at the top of its header row, beside the game ID.
+- It sits outside the board: no space is taken from the board or its player bars on a phone, and the game stays saved where it is, so going Home never resigns or discards it.
+
 [2026-12-08] - One click from the landing page to a board
 
 - The landing hero's **Play a Bot** button now opens the board immediately: for a signed-out visitor it starts a game against the default opponent (Nelson, as White, standard chess) instead of stopping at the Bots/Online chooser and then a long opponent-and-color setup that had to be scrolled to reach Start.

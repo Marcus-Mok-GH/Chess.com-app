@@ -177,8 +177,39 @@
 }
 
 .sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   border-bottom: 1px solid var(--border);
   padding-bottom: 1rem;
+}
+
+/* Way out of a game: game routes hide the app navigation. */
+.game-home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.game-home-btn:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-surface-3);
+}
+
+.game-home-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .game-id-label {
@@ -275,6 +306,13 @@
 
   .sidebar-header {
     padding-bottom: 0.625rem;
+  }
+
+  /* Touch target, still a single compact row beside the game ID. */
+  .game-home-btn {
+    min-height: 44px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.8125rem;
   }
 
   .move-history {

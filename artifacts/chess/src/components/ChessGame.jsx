@@ -1,6 +1,7 @@
 import haptics from '../utils/haptics';
 import { forwardRef, useImperativeHandle, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { House } from 'lucide-react';
 import ChessBoard from './ChessBoard';
 import { useSettings } from '../contexts/SettingsContext';
 import { playSoundEffect } from '../utils/sound';
@@ -1105,6 +1106,17 @@ function ChessGame(
 
           <div className="sidebar">
             <div className="sidebar-header">
+              {/* Game routes hide the app chrome, so the game panel carries its
+                  own way back rather than leaving the browser's Back as the
+                  only exit. The game itself stays saved where it is. */}
+              <button
+                type="button"
+                className="game-home-btn"
+                onClick={() => { haptics.button(); navigate('/home'); }}
+              >
+                <House size={15} aria-hidden="true" />
+                <span>{t("Home")}</span>
+              </button>
               <span className="game-id-label" title={t("Game ID")}>{t("Game")}{' '}{gameId}</span>
             </div>
             <GameControls
