@@ -304,12 +304,12 @@ export default function Landing() {
             </p>
 
             <div className="hero-actions">
-              {/* A guest gets a playable board from the first click; signing up
-                  stays one click away on the secondary button and in the
-                  sidebar, so nothing about the funnel is lost. */}
+              {/* A guest gets a board from the first click — no chooser, no
+                  setup card — while signing up stays one click away on the
+                  secondary button and in the sidebar. */}
               <button
                 className="btn-green btn-lg"
-                onClick={() => goTo(isLoggedIn ? '/online' : '/play')}
+                onClick={() => goTo(isLoggedIn ? '/online' : '/play?quick=1')}
                 type="button"
               >
                 {isLoggedIn ? null : <Cpu size={18} />}

@@ -1,3 +1,8 @@
+[2026-12-08] - One click from the landing page to a board
+
+- The landing hero's **Play a Bot** button now opens the board immediately: for a signed-out visitor it starts a game against the default opponent (Nelson, as White, standard chess) instead of stopping at the Bots/Online chooser and then a long opponent-and-color setup that had to be scrolled to reach Start.
+- Nothing is lost from the funnel: the full setup is still one tap away through **New** in the game bar and the Play tab, and signing up stays one click from the hero and the sidebar.
+
 [2026-12-08] - The end-of-game popup now keeps players in the app
 
 - Finishing a bot game no longer drops you at a dead end. The result popup offers **Rematch** — a fresh game against the same bot with the same colour and variant, without going back through setup — plus **Change opponent** to return to the setup screen and **Close** as before.

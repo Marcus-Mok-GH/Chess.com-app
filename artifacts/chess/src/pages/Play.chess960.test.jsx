@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 // The Play page shells out to a game component and a few services; none of
@@ -80,6 +80,23 @@ describe('Play page chess960 setup', () => {
     expect(backRank.lastIndexOf('R')).toBeGreaterThan(king);
     expect(h.mounted.at(-1).initialVariant).toBe('chess960');
     expect(h.mounted.at(-1).initialStartFen).toBe(saved.startFen);
+  });
+
+  it('starts a game on its own when the landing hero links here with ?quick=1', async () => {
+    saveLocalGame.mockClear();
+    render(
+      <MemoryRouter initialEntries={['/play?quick=1']}>
+        <Play />
+      </MemoryRouter>,
+    );
+
+    // No Bots tap and no Start Game tap: the board opens against the default bot.
+    await waitFor(() => expect(saveLocalGame).toHaveBeenCalled());
+    const saved = saveLocalGame.mock.calls.at(-1)[0];
+    expect(saved.botName).toBe('Nelson');
+    expect(saved.result).toBe('in_progress');
+    expect(screen.queryByRole('button', { name: /online/i })).toBeNull();
+    expect(screen.getByTestId('game')).toBeTruthy();
   });
 
   it('explains the castling rule only when chess960 is selected', async () => {

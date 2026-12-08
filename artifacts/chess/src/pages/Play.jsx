@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import ChessGame from '../components/ChessGame';
 import { useSettings } from '../contexts/SettingsContext';
 import { useUser } from '../contexts/UserContext';
+import { useT } from '../i18n/I18nContext';
 import GameBottomBar from '../components/GameBottomBar';
 import PlayModeSelect from '../components/PlayModeSelect';
 import PlaySetup from '../components/PlaySetup';
@@ -43,6 +44,8 @@ function botFromSetup(setup) {
  */
 export default function Play({ initialGameId = null, initialSetup = null }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const t = useT();
   const { settings } = useSettings();
   const { user, isLoggedIn, isOnline } = useUser();
   const [hasSubscription, setHasSubscription] = useState(false);
@@ -109,10 +112,31 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
   );
   const [activeGameId, setActiveGameId] = useState(effectiveGameId);
 
+  // The landing hero's "Play a Bot" links here with ?quick=1: the visitor has
+  // already chosen a bot game, so skip the Bots/Online chooser and the long
+  // opponent/setup card and put them straight on a board against the default
+  // opponent. The full setup stays one tap away (New in the game bar, and the
+  // Play tab).
+  const quickStart = !initialGameId && searchParams.get('quick') === '1';
+  const [quickStarting, setQuickStarting] = useState(quickStart);
+  const quickStartedRef = useRef(false);
+
   const boardOrientation = useMemo(
     () => (playerColor === 'w' ? 'white' : 'black'),
     [playerColor],
   );
+
+  useEffect(() => {
+    // Start at once rather than waiting on the session check: a visitor must
+    // never be parked on a loading card because the account API is slow or
+    // down. A signed-in visitor already has their user from SSR/localStorage,
+    // so their game is still recorded against their account.
+    if (!quickStart || quickStartedRef.current) return;
+    // The ref keeps the start idempotent against re-renders and StrictMode.
+    quickStartedRef.current = true;
+    startGame(generateGameId(), true).finally(() => setQuickStarting(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quickStart]);
 
   async function startGame(startGameId, replace = false) {
     const gameId = startGameId;
@@ -262,7 +286,13 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
   return (
     <div className="play-page">
       {phase === 'setup' ? (
-        playMode === 'bots' ? (
+        quickStarting ? (
+          <div className="play-setup">
+            <div className="play-setup-card">
+              <p className="play-setup-subtitle" role="status">{t("Loading...")}</p>
+            </div>
+          </div>
+        ) : playMode === 'bots' ? (
           <PlaySetup
             selectedBot={selectedBot}
             onSelectBot={setSelectedBot}
