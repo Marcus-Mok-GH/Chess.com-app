@@ -630,6 +630,12 @@ const ui = {
   "Upgrade — premium bots and more": "மேம்படுத்து — பிரீமியம் பாட்கள் மற்றும் மேலும்",
   "Free accounts get 1 game review per day. Upgrade for premium bots, unlimited reviews, and more — {price} {currency}/month.": "இலவச கணக்குகளுக்கு ஒரு நாளைக்கு 1 விளையாட்டு மதிப்பாய்வு. பிரீமியம் பாட்கள், வரம்பற்ற மதிப்பாய்வுகள் மற்றும் மேலும் பெற மேம்படுத்தவும் — மாதம் {price} {currency}.",
   "View your plan, premium bots, review usage, and upgrade options.": "உங்கள் திட்டம், பிரீமியம் பாட்கள், மதிப்பாய்வு பயன்பாடு மற்றும் மேம்படுத்தல் விருப்பங்களைக் காண்க.",
+  "Rematch": "மறுபோட்டி",
+  "Play again": "மீண்டும் விளையாடு",
+  "Change opponent": "எதிராளியை மாற்று",
+  "Review this game": "இந்த ஆட்டத்தை மதிப்பாய்வு செய்",
+  "Create a free account": "இலவசக் கணக்கை உருவாக்கு",
+  "Create a free account to save your games and review them later.": "உங்கள் ஆட்டங்களைச் சேமித்து பின்னர் மதிப்பாய்வு செய்ய இலவசக் கணக்கை உருவாக்குங்கள்.",
 };
 
 export default ui;

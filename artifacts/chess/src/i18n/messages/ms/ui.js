@@ -630,6 +630,12 @@ const ui = {
   "Upgrade — premium bots and more": "Naik taraf — bot premium dan lagi",
   "Free accounts get 1 game review per day. Upgrade for premium bots, unlimited reviews, and more — {price} {currency}/month.": "Akaun percuma mendapat 1 ulasan permainan sehari. Naik taraf untuk bot premium, ulasan tanpa had dan lagi — {price} {currency}/bulan.",
   "View your plan, premium bots, review usage, and upgrade options.": "Lihat pelan, bot premium, penggunaan ulasan dan pilihan naik taraf anda.",
+  "Rematch": "Main semula",
+  "Play again": "Main lagi",
+  "Change opponent": "Tukar lawan",
+  "Review this game": "Semak permainan ini",
+  "Create a free account": "Cipta akaun percuma",
+  "Create a free account to save your games and review them later.": "Cipta akaun percuma untuk menyimpan permainan anda dan menyemaknya kemudian.",
 };
 
 export default ui;

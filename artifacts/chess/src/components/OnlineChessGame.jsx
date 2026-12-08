@@ -687,9 +687,24 @@ export default function OnlineChessGame({
         return t(game.turn() === colorCode ? "Your turn" : "Opponent's turn");
     };
 
+    // Leaving a finished game cleanups the session snapshot and hands control
+    // back to the lobby; the end-of-game hub's "Play again" uses the same path.
+    const leaveToLobby = useCallback(() => {
+        setDrawOffered(false);
+        clearOnlineSession();
+        if (gameId) clearOnlineGameState(gameId);
+        onLeave?.();
+    }, [gameId, onLeave]);
+
     return (
         <div className="online-chess-game">
-            <GameResultDialog gameId={gameId} outcome={onlineGameOutcome(gameStatus, winner, playerColor, endReason)} />
+            <GameResultDialog
+                gameId={gameId}
+                outcome={onlineGameOutcome(gameStatus, winner, playerColor)}
+                onRematch={leaveToLobby}
+                rematchLabel="Play again"
+                reviewUrl={gameStatus === "ended" ? `/review/${encodeURIComponent(gameId)}` : undefined}
+            />
             <GameUI
                 topPlayer={
                     boardOrientation === "white"
@@ -802,12 +817,7 @@ export default function OnlineChessGame({
                     }
                 }}
                 canLeave={gameStatus === "ended"}
-                onLeave={() => {
-                    setDrawOffered(false);
-                    clearOnlineSession();
-                    if (gameId) clearOnlineGameState(gameId);
-                    onLeave?.();
-                }}
+                onLeave={leaveToLobby}
                 capturedPieces={capturedPieces}
             />
         </div>

@@ -630,6 +630,12 @@ const ui = {
   "Upgrade — premium bots and more": "升級 — 高級機器人與更多權益",
   "Free accounts get 1 game review per day. Upgrade for premium bots, unlimited reviews, and more — {price} {currency}/month.": "免費帳戶每天可復盤 1 局。升級可解鎖高級機器人、無限復盤等更多權益 — 每月 {price} {currency}。",
   "View your plan, premium bots, review usage, and upgrade options.": "檢視你的方案、高級機器人、複盤用量與升級選項。",
+  "Rematch": "再來一局",
+  "Play again": "再玩一局",
+  "Change opponent": "更換對手",
+  "Review this game": "複盤本局",
+  "Create a free account": "免費建立帳號",
+  "Create a free account to save your games and review them later.": "免費建立帳號即可儲存對局，並在之後複盤。",
 };
 
 export default ui;

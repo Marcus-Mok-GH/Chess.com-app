@@ -1,3 +1,11 @@
+[2026-12-08] - The end-of-game popup now keeps players in the app
+
+- Finishing a bot game no longer drops you at a dead end. The result popup offers **Rematch** — a fresh game against the same bot with the same colour and variant, without going back through setup — plus **Change opponent** to return to the setup screen and **Close** as before.
+- Draws now reach the popup with a **Draw** headline. Stalemate, insufficient material, repetition and fifty-move endings used to show nothing at all, and online timeouts and drawn online games were skipped too; every finished game now opens the hub.
+- Signed-in players get **Review this game**, which opens the game review straight from the result. Guests instead see a one-line invitation to create a free account so their finished games are saved and can be reviewed later.
+- Online games get a **Play again** button that clears the finished game and returns to the lobby through the same leave path as the existing Leave control.
+- The new copy is translated into all six languages, and Escape/Close dismissal behaves exactly as before.
+
 [2026-12-05] - Chess960
 
 - Play → Bots has a new "Variant" choice: Standard or Chess960. A Chess960 game starts from one of the 960 shuffled positions, drawn afresh for every new game.

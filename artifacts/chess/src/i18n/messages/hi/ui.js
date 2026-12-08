@@ -630,6 +630,12 @@ const ui = {
   "Upgrade — premium bots and more": "अपग्रेड — प्रीमियम बॉट्स और अधिक",
   "Free accounts get 1 game review per day. Upgrade for premium bots, unlimited reviews, and more — {price} {currency}/month.": "मुफ़्त खातों को प्रतिदिन 1 गेम समीक्षा मिलती है। प्रीमियम बॉट्स, असीमित समीक्षाओं और अधिक के लिए अपग्रेड करें — {price} {currency}/महीना।",
   "View your plan, premium bots, review usage, and upgrade options.": "अपनी योजना, प्रीमियम बॉट्स, समीक्षा उपयोग और अपग्रेड विकल्प देखें।",
+  "Rematch": "दोबारा मैच",
+  "Play again": "फिर से खेलें",
+  "Change opponent": "प्रतिद्वंद्वी बदलें",
+  "Review this game": "इस गेम की समीक्षा करें",
+  "Create a free account": "मुफ़्त खाता बनाएँ",
+  "Create a free account to save your games and review them later.": "अपने गेम सहेजने और बाद में समीक्षा करने के लिए मुफ़्त खाता बनाएँ।",
 };
 
 export default ui;

@@ -114,10 +114,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
     [playerColor],
   );
 
-  async function handleStart() {
-    if (!canAccessBot(selectedBot, hasSubscription)) {
-      return;
-    }
+  async function startGame(startGameId, replace = false) {
+    const gameId = startGameId;
     // 'random' resolves to a concrete color at start (rerolled on every New Game)
     const resolvedColor = resolvePlayerColor(playerColor);
     // A chess960 game draws one of the 960 starting positions now; the game
@@ -126,8 +124,7 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
     setStartFen(startFen);
     const startingFen = startFen || STANDARD_START_FEN;
     if (!user) {
-      const gameId = activeGameId || generateGameId();
-      // Seed localStorage so a mid-game refresh restores setup + empty board
+        // Seed localStorage so a mid-game refresh restores setup + empty board
       saveLocalGame({
         gameId,
         fen: startingFen,
@@ -143,7 +140,7 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
       });
 
       navigate(`/game/${gameId}?mode=local`, {
-        replace: Boolean(activeGameId),
+        replace,
         state: {
           selectedBot,
           customElo,
@@ -162,7 +159,6 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
       window.alert('You are offline. Game progress will be saved locally on this device.');
     }
 
-    const gameId = activeGameId || generateGameId();
 
     const botName = selectedBot.id === 'custom' ? `Custom Bot (${customElo})` : selectedBot.name;
     const botElo = selectedBot.id === 'custom' ? customElo : selectedBot.rating;
@@ -199,7 +195,7 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
     }
 
     navigate(`/game/${gameId}?mode=local`, {
-      replace: Boolean(activeGameId),
+      replace,
       state: {
         selectedBot,
         customElo,
@@ -211,6 +207,22 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
 
     setActiveGameId(gameId);
     setPhase('game');
+  }
+
+  async function handleStart() {
+    if (!canAccessBot(selectedBot, hasSubscription)) {
+      return;
+    }
+    await startGame(activeGameId || generateGameId(), Boolean(activeGameId));
+  }
+
+  // Rematch from the end-of-game hub: a fresh game against the same bot, same
+  // colour and variant, without bouncing through the setup screen.
+  async function handleRematch() {
+    if (activeGameId) clearLocalGame(activeGameId);
+    const nextGameId = generateGameId();
+    setActiveGameId(nextGameId);
+    await startGame(nextGameId);
   }
 
   const gameRef = useRef(null);
@@ -275,6 +287,7 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
       ) : (
         <>
           <ChessGame
+            key={activeGameId || effectiveGameId}
             ref={gameRef}
             initialGameId={activeGameId || effectiveGameId}
             initialSelectedBot={selectedBot}
@@ -285,6 +298,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
             initialStartFen={mergedSetup?.startFen || startFen}
             onUiStateChange={setUiState}
             isLoggedIn={isLoggedIn}
+            onRematch={handleRematch}
+            onChangeOpponent={handleSetup}
           />
           <GameBottomBar
             onNew={handleSetup}

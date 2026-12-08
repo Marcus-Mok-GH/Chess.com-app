@@ -59,6 +59,11 @@ function ChessGame(
     // starting position, otherwise one of the 960 is drawn at random.
     initialVariant,
     initialStartFen,
+    // End-of-game hub actions: rematch the same bot, or go back to the setup
+    // screen to pick another opponent. Both are optional so deep links and
+    // standalone renders still get the result popup.
+    onRematch,
+    onChangeOpponent,
   },
   ref,
 ) {
@@ -1042,7 +1047,14 @@ function ChessGame(
 
   return (
     <div className="chess-game">
-      <GameResultDialog gameId={gameId} outcome={botGameOutcome(game, playerColor, hasResigned)} />
+      <GameResultDialog
+        gameId={gameId}
+        outcome={botGameOutcome(game, playerColor, hasResigned)}
+        onRematch={onRematch}
+        onChangeOpponent={onChangeOpponent}
+        reviewUrl={user && isOnline ? `/review/${encodeURIComponent(gameId)}` : undefined}
+        showSignupNudge={!user}
+      />
       <div className="game-container">
           <div className="board-section">
             <PlayerBar

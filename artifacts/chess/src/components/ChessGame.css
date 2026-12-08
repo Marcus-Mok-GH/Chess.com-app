@@ -616,6 +616,46 @@
   outline-offset: 3px;
 }
 
+.game-result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Secondary actions (change opponent, review, close) sit under the primary
+   rematch button as outlined rows so the rematch stays the obvious next move. */
+.game-result-dialog .game-result-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  min-height: 44px;
+  padding: 0.65rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.game-result-dialog .game-result-secondary:hover {
+  background: var(--muted, rgba(255, 255, 255, 0.06));
+}
+
+.game-result-nudge {
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+.game-result-nudge a {
+  color: var(--primary);
+  font-weight: 700;
+}
+
 /* ── Victory effects ──────────────── */
 .victory-burst {
   position: absolute;
