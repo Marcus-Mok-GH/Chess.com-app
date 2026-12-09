@@ -1,5 +1,7 @@
 import { Chessboard, defaultArrowOptions, getRelativeCoords } from 'react-chessboard';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import BoardMotion from './BoardMotion';
+import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import { PIECE_IMAGE_PATHS } from './pieceImages';
 import {
   EMPTY_ANNOTATIONS,
@@ -59,6 +61,7 @@ const themeColors = {
  * @param {boolean} [props.showCoordinates=true] - Whether to display board coordinates.
  * @param {'green'|'brown'|'blue'|'purple'} [props.boardTheme='green'] - Board palette; unknown values use green colors.
  * @param {boolean} [props.enableDrawing=true] - Whether right-click drawing (arrows and square circles) is allowed.
+ * @param {string|null} [props.checkSquare=null] - Square of the king currently in check; pulses the square.
  * @returns {import('react').ReactElement} The board inside its styled wrapper.
  */
 function ChessBoard({
@@ -71,8 +74,10 @@ function ChessBoard({
   showCoordinates = true,
   boardTheme = 'green',
   enableDrawing = true,
+  checkSquare = null,
 }) {
   const colors = themeColors[boardTheme] || themeColors.green;
+  const reducedMotion = usePrefersReducedMotion();
 
   const currentFen = useMemo(() => {
     if (!position) return STARTING_FEN;
@@ -124,7 +129,11 @@ function ChessBoard({
     position: currentFen,
     boardOrientation,
     showNotation: showCoordinates,
-    animationDurationInMs: 300,
+    // Short enough that a move never feels queued, long enough to read as a
+    // slide. Reduced motion switches the library's timer off entirely, not
+    // just the CSS transition, so the position commits immediately.
+    animationDurationInMs: reducedMotion ? 0 : 220,
+    showAnimations: !reducedMotion,
     pieces: CUSTOM_PIECES,
     squareStyles: customSquareStyles,
     darkSquareStyle: { backgroundColor: colors.dark },
@@ -160,6 +169,7 @@ function ChessBoard({
     customSquareStyles,
     colors,
     enableDrawing,
+    reducedMotion,
     arrowOptions,
     handleArrowsChange,
     handleSquareRightClick,
@@ -197,6 +207,12 @@ function ChessBoard({
       }}
     >
       <Chessboard options={chessboardOptions} />
+      <BoardMotion
+        fen={currentFen}
+        boardOrientation={boardOrientation}
+        checkSquare={checkSquare}
+        enabled={!reducedMotion}
+      />
       {circles.length > 0 && (
         <svg
           className="board-annotation-circles"

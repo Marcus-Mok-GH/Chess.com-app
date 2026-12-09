@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useMemo } from 'react';
+import { useMemo } from 'react';
 
 export function useCapturedPieces(game) {
   return useMemo(() => {
@@ -29,66 +29,4 @@ export function useCapturedPieces(game) {
     }
     return captured;
   }, [game]);
-}
-
-export function usePieceAnimations() {
-  const [animatingPieces, setAnimatingPieces] = useState([]);
-  const animationIdRef = useRef(0);
-
-  const triggerAnimation = useCallback((moveData) => {
-    const animations = [];
-
-    // Castling is the only move that animates two pieces; the king-side ('k')
-    // and queen-side ('q') rook squares are the only difference between them.
-    const isCastle = moveData.flags && (moveData.flags.includes('k') || moveData.flags.includes('q'));
-    if (isCastle) {
-      const queenSide = moveData.flags.includes('q');
-      const rank = moveData.color === 'w' ? '1' : '8';
-      // chess.js only flags castling, so the rook is assumed to start on the
-      // a- or h-file. The chess960 engine also reports where each piece ends
-      // up, because its rooks start on any file.
-      const kingTo = moveData.kingTo || (queenSide ? 'c' : 'g') + rank;
-      const rookFrom = moveData.rookFrom || (queenSide ? 'a' : 'h') + rank;
-      const rookTo = moveData.rookTo || (queenSide ? 'd' : 'f') + rank;
-
-      animations.push({
-        id: animationIdRef.current++,
-        piece: { type: 'k', color: moveData.color },
-        fromSquare: moveData.from,
-        toSquare: kingTo,
-      });
-
-      animations.push({
-        id: animationIdRef.current++,
-        piece: { type: 'r', color: moveData.color },
-        fromSquare: rookFrom,
-        toSquare: rookTo,
-      });
-    } else {
-      animations.push({
-        id: animationIdRef.current++,
-        piece: { type: moveData.piece, color: moveData.color },
-        fromSquare: moveData.from,
-        toSquare: moveData.to,
-      });
-
-      if (moveData.captured) {
-        animations.push({
-          id: animationIdRef.current++,
-          piece: { type: moveData.captured, color: moveData.color === 'w' ? 'b' : 'w' },
-          fromSquare: moveData.to,
-          toSquare: moveData.to,
-          captured: true,
-        });
-      }
-    }
-
-    setAnimatingPieces(prev => [...prev, ...animations]);
-  }, []);
-
-  const removeAnimation = useCallback((animationId) => {
-    setAnimatingPieces(prev => prev.filter(anim => anim.id !== animationId));
-  }, []);
-
-  return { animatingPieces, triggerAnimation, removeAnimation };
 }

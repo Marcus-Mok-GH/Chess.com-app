@@ -1096,3 +1096,53 @@
     display: none;
   }
 }
+
+/* ── Game UI motion ──────────────────────────────────────────────────────
+   Short ease-out entrances for the panels and result hub, plus small
+   arrivals for captured pieces and new move rows. All of it is
+   transform/opacity and collapses under the global reduced-motion rule. */
+.board-section,
+.sidebar {
+  animation: game-panel-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes game-panel-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.game-result-backdrop {
+  animation: game-result-backdrop-in 180ms ease-out both;
+}
+
+.game-result-dialog {
+  animation: game-result-dialog-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes game-result-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes game-result-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+.captured-piece {
+  animation: captured-piece-in 160ms ease-out both;
+}
+
+@keyframes captured-piece-in {
+  from { opacity: 0; transform: translateY(-3px) scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+
+.move-row {
+  animation: move-row-in 160ms ease-out both;
+}
+
+@keyframes move-row-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: none; }
+}

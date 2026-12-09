@@ -2,10 +2,10 @@ import haptics from '../../../utils/haptics';
 import React from 'react';
 import TimedPlayerBar from './TimedPlayerBar';
 import ChessBoard from '../../ChessBoard';
-import AnimatedPiece from '../../AnimatedPiece';
 import ChessPieceIcon from '../../ChessPieceIcon';
 import MoveHistory from '../../MoveHistory';
 import { isOnlineGameActive } from '../onlineGameStatus';
+import { findKingSquare } from '../../ChessGame/utils';
 import {
   isTimedControl,
   timeControlLabel,
@@ -18,8 +18,8 @@ import { tNow } from '../../../i18n/translate';
 
 export default function GameUI({
   topPlayer, bottomPlayer, game, onSquareClick, onPieceDrop, canDragPiece,
-  boardOrientation, onFlipBoard, customSquareStyles, settings, animatingPieces,
-  removeAnimation, showVictory, gameId, opponentStatus, eloChange,
+  boardOrientation, onFlipBoard, customSquareStyles, settings,
+  showVictory, gameId, opponentStatus, eloChange,
   moveError, getStatusMessage, drawOffered, handleRespondDraw,
   handleSendReaction, reactionBursts = [], moveHistory, gameStatus,
   capturedPieces, chatMessages, handleSendMessage, playerId,
@@ -27,6 +27,14 @@ export default function GameUI({
   serverClock = null, timeControl = null,
 }) {
   const t = useT();
+
+  // The king's square while it is in check, so the board can pulse it. Derived
+  // from the position, so it works the same for the mover and for a position
+  // that arrived from the server.
+  const checkSquare = React.useMemo(
+    () => (game.inCheck() ? findKingSquare(game, game.turn()) : null),
+    [game],
+  );
 
   const [chatInput, setChatInput] = React.useState('');
   const [reportReason, setReportReason] = React.useState('engine_assistance');
@@ -83,18 +91,8 @@ export default function GameUI({
             showCoordinates={settings.showCoordinates}
             enableDrawing={settings.enableDrawing}
             boardTheme={settings.boardTheme}
+            checkSquare={checkSquare}
           />
-          {animatingPieces.map((anim) => (
-            <AnimatedPiece
-              key={anim.id}
-              piece={anim.piece}
-              fromSquare={anim.fromSquare}
-              toSquare={anim.toSquare}
-              boardOrientation={boardOrientation}
-              captured={anim.captured}
-              onComplete={() => removeAnimation(anim.id)}
-            />
-          ))}
           {reactionBursts.map((burst) => (
             <div
               key={burst.id}
