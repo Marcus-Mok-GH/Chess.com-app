@@ -9,7 +9,6 @@ import MoveHistory from './MoveHistory';
 import GameControls from './GameControls';
 import PlayerBar from './PlayerBar';
 import DebugPanel from './DebugPanel';
-import AnimatedPiece from './AnimatedPiece';
 import CoachingTip from './CoachingTip';
 import { BOTS, getRandomQuote, createCustomBot } from '../engine/bots/bots';
 import { resolveActiveBot, hasProvocationTriggered } from '../engine/bots/awakening';
@@ -28,7 +27,7 @@ import {
 } from '../utils/gamePersistence';
 
 import { findKingSquare, applyEngineMove, getMoveCoords } from './ChessGame/utils';
-import { useCapturedPieces, usePieceAnimations } from './ChessGame/hooks';
+import { useCapturedPieces } from './ChessGame/hooks';
 import { usePremove } from '../hooks/usePremove';
 import { isPremoveLegal, premoveTargets } from '../engine/game/premoves';
 import GameStatus from './ChessGame/subcomponents/GameStatus';
@@ -170,7 +169,6 @@ function ChessGame(
   const playerColorRef = useRef(playerColor);
   const boardOrientationRef = useRef(boardOrientation);
 
-  const { animatingPieces, triggerAnimation, removeAnimation } = usePieceAnimations();
   const capturedPieces = useCapturedPieces(game);
 
   const getGameStatus = useMemo(() => {
@@ -562,7 +560,7 @@ function ChessGame(
         isThinkingRef.current = false;
       }
     }
-  }, [triggerAnimation, persistGame]);
+  }, [persistGame]);
 
   useEffect(() => {
     if (!game || !hasLoadedPersistedState) return;
@@ -1074,18 +1072,8 @@ function ChessGame(
                 showCoordinates={settings.showCoordinates}
                 enableDrawing={settings.enableDrawing}
                 boardTheme={settings.boardTheme}
+                checkSquare={game.inCheck() ? findKingSquare(game, game.turn()) : null}
               />
-              {animatingPieces.map((anim) => (
-                <AnimatedPiece
-                  key={anim.id}
-                  piece={anim.piece}
-                  fromSquare={anim.fromSquare}
-                  toSquare={anim.toSquare}
-                  boardOrientation={boardOrientation}
-                  captured={anim.captured}
-                  onComplete={() => removeAnimation(anim.id)}
-                />
-              ))}
               {showVictory && (
                 <div className="victory-burst" role="status" aria-live="polite">
                   <span className="victory-spark" />

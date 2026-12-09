@@ -20,7 +20,6 @@ vi.mock('./GameControls', () => ({ default: (props) => { h.controls = props; ret
 vi.mock('./MoveHistory', () => ({ default: () => <div /> }));
 vi.mock('./PlayerBar', () => ({ default: () => <div /> }));
 vi.mock('./DebugPanel', () => ({ default: () => <div /> }));
-vi.mock('./AnimatedPiece', () => ({ default: () => <div /> }));
 vi.mock('./CoachingTip', () => ({ default: () => <div /> }));
 vi.mock('./ChessGame/subcomponents/GameStatus', () => ({ default: () => <div /> }));
 

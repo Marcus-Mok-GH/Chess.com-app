@@ -66,7 +66,6 @@ export default function OnlineChessGame({
     const chatMessagesRef = useRef([]);
     const [selectedSquare, setSelectedSquare] = useState(null);
     const [possibleMoves, setPossibleMoves] = useState([]);
-    const [animatingPieces, setAnimatingPieces] = useState([]);
     const [opponentStatus, setOpponentStatus] = useState("connected");
     const [whitePlayer, setWhitePlayer] = useState(
         () => restoredMeta?.whitePlayer || { name: "White", elo: null },
@@ -82,7 +81,6 @@ export default function OnlineChessGame({
     const hasHydratedFromDb = useRef(false);
     // Tracks the newest server snapshot applied locally so delayed socket
     // snapshots cannot roll the board back to an earlier turn.
-    const animationIdRef = useRef(0);
     // Use the server's monotonic move count for synchronization. The stored
     // history can arrive in different serialized shapes, but move_count is the
     // authoritative version used by the move endpoint.
@@ -469,40 +467,6 @@ export default function OnlineChessGame({
         );
     }, [game, playerColor]);
 
-    const triggerAnimation = useCallback((move) => {
-        const animations = [];
-        // Castling moves two pieces. chess.js only flags it, so the rook is
-        // assumed to start on the a- or h-file; the chess960 engine also
-        // reports where each piece ends up, because its rooks start anywhere.
-        const castle = move.flags && (move.flags.includes("k") || move.flags.includes("q"));
-        if (castle) {
-            const queenSide = move.flags.includes("q");
-            const rank = move.color === "w" ? "1" : "8";
-            animations.push(
-                {
-                    piece: { type: "k", color: move.color },
-                    fromSquare: move.from,
-                    toSquare: move.kingTo || (queenSide ? "c" : "g") + rank,
-                },
-                {
-                    piece: { type: "r", color: move.color },
-                    fromSquare: move.rookFrom || (queenSide ? "a" : "h") + rank,
-                    toSquare: move.rookTo || (queenSide ? "d" : "f") + rank,
-                },
-            );
-        } else {
-            animations.push({
-                piece: { type: move.piece, color: move.color },
-                fromSquare: move.from,
-                toSquare: move.to,
-            });
-        }
-        setAnimatingPieces((prev) => [
-            ...prev,
-            ...animations.map((animation) => ({ ...animation, id: animationIdRef.current++ })),
-        ]);
-    }, []);
-
     const handlePieceDrop = useCallback(
         async (from, to, promotionOverride) => {
             const piece = game.get(from);
@@ -724,12 +688,6 @@ export default function OnlineChessGame({
                 onFlipBoard={() => setBoardOrientation((current) => current === "white" ? "black" : "white")}
                 customSquareStyles={customSquareStyles}
                 settings={settings}
-                animatingPieces={animatingPieces}
-                removeAnimation={(id) =>
-                    setAnimatingPieces((prev) =>
-                        prev.filter((a) => a.id !== id),
-                    )
-                }
                 showVictory={showVictory}
                 reactionBursts={reactionBursts}
                 serverClock={serverClock}
