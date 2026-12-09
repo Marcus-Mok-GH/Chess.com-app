@@ -1,4 +1,4 @@
-import { useEffect, useState, Suspense, lazy } from 'react'
+import { useEffect, useRef, useState, Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Link, Outlet, useLocation, useNavigate, Navigate } from 'react-router-dom'
 import { UserProvider, useUser } from './contexts/UserContext'
 import { SettingsProvider } from './contexts/SettingsContext'
@@ -371,12 +371,33 @@ function AppShell() {
   const location = useLocation();
   const isGameRoute = location.pathname.startsWith('/game/') ||
                      (location.pathname.startsWith('/online/') && location.pathname.length > 8);
-  
+  const mainRef = useRef(null);
+  // The first path segment rather than the full path: moving between two
+  // online games or two reviews should not flash the page.
+  const section = location.pathname.split('/')[1] || '';
+  const lastSectionRef = useRef(section);
+  const routeAnimationRef = useRef(null);
+
+  useEffect(() => {
+    if (section === lastSectionRef.current) return;
+    lastSectionRef.current = section;
+    const el = mainRef.current;
+    if (!el || typeof el.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    routeAnimationRef.current?.cancel();
+    // Opacity only: `main` is the scroll container, so transforming it would
+    // make it a containing block for fixed overlays mid-navigation.
+    routeAnimationRef.current = el.animate(
+      [{ opacity: 0.35 }, { opacity: 1 }],
+      { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    );
+  }, [section]);
+
   return (
     <div className={`app ${isGameRoute ? 'hide-bottom-nav' : ''}`}>
       <ScrollToTop />
       <AppHeader isGameRoute={isGameRoute} />
-      <main>
+      <main ref={mainRef}>
         <Suspense fallback={<RouteFallback />}>
           <Outlet />
         </Suspense>
