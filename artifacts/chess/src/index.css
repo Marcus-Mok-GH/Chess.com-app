@@ -517,3 +517,94 @@
 .reactions button:active {
   transform: scale(0.95);
 }
+
+/* ===== Board motion =====
+   The board library animates piece transforms itself (220ms, set in
+   ChessBoard.jsx). This block covers what it cannot: squares easing between
+   highlight colours, hover feedback, and a decoration overlay for captures,
+   promotions and the checked king. Everything is transform/opacity only and
+   the global prefers-reduced-motion rule above collapses it. */
+.board-wrapper {
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .board-wrapper [data-square]:hover {
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+  }
+}
+
+.board-motion {
+  position: absolute;
+  /* The board layer is absolutely positioned at the card's padding edge, so
+     the overlay matches it exactly at every breakpoint. */
+  inset: 0;
+  z-index: 11;
+  overflow: hidden;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.board-motion-capture,
+.board-motion-promotion,
+.board-motion-check {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+}
+
+.board-motion-capture {
+  display: grid;
+  place-items: center;
+  animation: board-capture-out 260ms var(--motion-ease) forwards;
+}
+
+.board-motion-capture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@keyframes board-capture-out {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.55); }
+}
+
+.board-motion-promotion::before {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 160, 0.9) 10%, rgba(255, 236, 160, 0) 70%);
+  animation: board-promotion-flash 220ms ease-out forwards;
+}
+
+.board-motion-promotion-ring {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  animation: board-promotion-ring 300ms ease-out forwards;
+}
+
+@keyframes board-promotion-flash {
+  0% { opacity: 0.95; transform: scale(0.55); }
+  100% { opacity: 0; transform: scale(1.2); }
+}
+
+@keyframes board-promotion-ring {
+  0% { opacity: 0.9; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+.board-motion-check {
+  border-radius: 6px;
+  background: radial-gradient(circle, rgba(255, 70, 70, 0.55) 25%, rgba(255, 70, 70, 0) 72%);
+  animation: board-check-pulse 320ms ease-out forwards;
+}
+
+@keyframes board-check-pulse {
+  0% { opacity: 0; transform: scale(0.72); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.06); }
+}
