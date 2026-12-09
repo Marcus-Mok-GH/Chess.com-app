@@ -1,3 +1,11 @@
+[2026-12-09] - Motion across the board and the game UI
+
+- Moves now glide: every position change eases the moved piece between squares for 220ms, whether it came from your own drag, a bot reply or an online snapshot, so server moves no longer teleport.
+- Captures shrink and fade where the piece was taken, promotions flash with an expanding ring, and a checked king pulses once instead of the board just repainting.
+- Squares give quiet hover feedback and the piece being dragged keeps its lift.
+- The end-of-game hub, the coach and feedback dialogs, the board and sidebar panels, captured-piece trays, new move rows and changes of section all have short ease-out entrances.
+- All motion is 120-320ms, transform/opacity only, and is skipped entirely when the system asks for reduced motion. The old `AnimatedPiece` overlay and its 200ms timer are gone; the board library's own animation is now the single source of piece movement.
+
 [2026-12-08] - A way out of a game that is not the browser's Back button
 
 - Game screens hide the app's navigation to give the board the full window, which left the browser's Back button as the only way out. The game panel now has a compact **Home** control at the top of its header row, beside the game ID.
