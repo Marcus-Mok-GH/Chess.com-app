@@ -2,8 +2,8 @@
 // exactly as before. Chess960 needs chessops, because chess.js cannot handle
 // its castling; see engine/chess960/Chess960Game.js.
 import { Chess } from 'chess.js';
-import { Chess960Game } from '../chess960/Chess960Game';
-import { chess960StartFen } from '../chess960/positions';
+import { Chess960Game } from '../chess960/Chess960Game.js';
+import { chess960StartFen } from '../chess960/positions.js';
 
 export const VARIANT_STANDARD = 'standard';
 export const VARIANT_CHESS960 = 'chess960';

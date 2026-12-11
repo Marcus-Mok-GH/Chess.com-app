@@ -1,3 +1,8 @@
+[2026-12-11] - Bot games work again on the deployed site
+
+- The deployed API failed to start, so every request returned a server error and bot games could not get a move from the engine. The shared game-rules factory used two imports without the `.js` extension; the local dev server and tests resolve those, but the production Node loader does not.
+- Both imports now end in `.js`, so the API loads again and bot games get engine moves.
+
 [2026-12-08] - A way out of a game that is not the browser's Back button
 
 - Game screens hide the app's navigation to give the board the full window, which left the browser's Back button as the only way out. The game panel now has a compact **Home** control at the top of its header row, beside the game ID.
