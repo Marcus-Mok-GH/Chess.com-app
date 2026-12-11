@@ -69,13 +69,13 @@ export function centipawnLossAt(evalScores, plyIndex) {
 }
 
 export const MOVE_CLASSES = {
-  best: { label: 'Best', color: '#26c2a3' },
-  excellent: { label: 'Excellent', color: '#7cb926' },
-  good: { label: 'Good', color: '#a3b1a3' },
-  book: { label: 'Book move', color: '#a487f5' },
-  inaccuracy: { label: 'Inaccuracy', color: '#e6b008' },
-  mistake: { label: 'Mistake', color: '#e68f28' },
-  blunder: { label: 'Blunder', color: '#d3453c' },
+  best: { label: 'Best', color: '#26c2a3', symbol: '★' },
+  excellent: { label: 'Excellent', color: '#7cb926', symbol: '✓' },
+  good: { label: 'Good', color: '#a3b1a3', symbol: '✓' },
+  book: { label: 'Book move', color: '#a487f5', symbol: '♟' },
+  inaccuracy: { label: 'Inaccuracy', color: '#e6b008', symbol: '?!' },
+  mistake: { label: 'Mistake', color: '#e68f28', symbol: '?' },
+  blunder: { label: 'Blunder', color: '#d3453c', symbol: '??' },
 };
 
 /**

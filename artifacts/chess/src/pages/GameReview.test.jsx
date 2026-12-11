@@ -28,13 +28,15 @@ vi.mock('../contexts/UserContext', () => ({
 const { mockApi } = vi.hoisted(() => ({ mockApi: { getGameByCode: vi.fn(), getEngineEvaluations: vi.fn(), checkBookMoves: vi.fn() } }));
 vi.mock('../services/api', () => ({ default: mockApi }));
 
-const { mockAnalyzeGame, mockGetReviewUsage } = vi.hoisted(() => ({
+const { mockAnalyzeGame, mockGetReviewUsage, mockGetSubscription } = vi.hoisted(() => ({
   mockAnalyzeGame: vi.fn(),
   mockGetReviewUsage: vi.fn(),
+  mockGetSubscription: vi.fn(),
 }));
 vi.mock('../engine/coach/coachAI', () => ({
   analyzeGame: mockAnalyzeGame,
   getReviewUsage: mockGetReviewUsage,
+  getSubscription: mockGetSubscription,
   getCoachConnectionUrl: () => 'https://example.test/coach/connect',
 }));
 
@@ -92,6 +94,10 @@ describe('GameReview page', () => {
       remaining: 1,
       unlimited: false,
       resetsAt: '2026-10-29T00:00:00.000Z',
+    });
+    mockGetSubscription.mockResolvedValue({
+      subscription: { active: false, status: 'inactive', currentPeriodEnd: null },
+      offer: { price: 7.99, currency: 'SGD', interval: 'month', checkoutUrl: 'https://example.test/checkout' },
     });
   });
 
@@ -176,6 +182,32 @@ describe('GameReview page', () => {
     await waitFor(() => {
       expect(screen.getByText('1 book move')).toBeTruthy();
     });
+  });
+
+  it('gives each move button a spoken name without the rating symbol', async () => {
+    renderPage();
+    await screen.findByText('e4');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Move 1, e4, Best' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Move 1, e5, Best' })).toBeTruthy();
+    }, { timeout: 3000 });
+    // The third move has no rating, so its name has no rating part.
+    expect(screen.getByRole('button', { name: 'Move 2, Nf3' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /★/ })).toBeNull();
+  });
+
+  it('lets the keyboard step and jump on the evaluation graph', async () => {
+    renderPage();
+    await screen.findByText('e4');
+    const graph = await screen.findByRole('slider', { name: 'Evaluation graph' });
+    expect(graph.getAttribute('tabindex')).toBe('0');
+    expect(graph.getAttribute('aria-valuemax')).toBe('3');
+    fireEvent.keyDown(graph, { key: 'End' });
+    expect(graph.getAttribute('aria-valuenow')).toBe('3');
+    fireEvent.keyDown(graph, { key: 'ArrowLeft' });
+    expect(graph.getAttribute('aria-valuenow')).toBe('2');
+    fireEvent.keyDown(graph, { key: 'Home' });
+    expect(graph.getAttribute('aria-valuenow')).toBe('0');
   });
 
   it('keeps engine classifications unchanged when the book lookup fails', async () => {

@@ -31,13 +31,15 @@ vi.mock('../contexts/UserContext', () => ({
 const { mockApi } = vi.hoisted(() => ({ mockApi: { getGameByCode: vi.fn(), getEngineEvaluations: vi.fn(), checkBookMoves: vi.fn() } }));
 vi.mock('../services/api', () => ({ default: mockApi }));
 
-const { mockAnalyzeGame, mockGetReviewUsage } = vi.hoisted(() => ({
+const { mockAnalyzeGame, mockGetReviewUsage, mockGetSubscription } = vi.hoisted(() => ({
   mockAnalyzeGame: vi.fn(),
   mockGetReviewUsage: vi.fn(),
+  mockGetSubscription: vi.fn(),
 }));
 vi.mock('../engine/coach/coachAI', () => ({
   analyzeGame: mockAnalyzeGame,
   getReviewUsage: mockGetReviewUsage,
+  getSubscription: mockGetSubscription,
   getCoachConnectionUrl: () => 'https://example.test/coach/connect',
 }));
 
@@ -75,6 +77,10 @@ beforeEach(() => {
   }));
   mockAnalyzeGame.mockResolvedValue({ format: 'move_review', moves: [] });
   mockGetReviewUsage.mockResolvedValue({ used: 0, limit: 1, remaining: 1, unlimited: false, resetsAt: null });
+  mockGetSubscription.mockResolvedValue({
+    subscription: { active: false, status: 'inactive', currentPeriodEnd: null },
+    offer: { price: 7.99, currency: 'SGD', interval: 'month', checkoutUrl: null },
+  });
 });
 
 function renderPage() {

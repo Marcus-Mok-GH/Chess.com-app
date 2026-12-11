@@ -1,3 +1,27 @@
+[2026-12-11] - Game review works with a screen reader and the keyboard
+
+- Every move button now has a spoken name with the move number, the move, and the rating in words, for example "Move 1, e4, Best". The rating symbol is decoration only and is not read out.
+- The evaluation graph is now a keyboard control. Tab to it, then use the arrow keys to step through the game, or Home and End to jump to the first and last move. A focus ring shows where you are. Clicking a point still jumps to that move.
+- Added the new spoken-name labels to all six language catalogs.
+
+[2026-12-11] - Game review now looks like chess.com's
+
+- Each player has a bar above or below the board with their name and accuracy, so the result reads at a glance.
+- A new **Game report** card shows both accuracies and the count of best, book, inaccuracy, mistake and blunder moves.
+- An evaluation graph under the board shows how the game swung. Click any point on the graph to jump to that move; the green dot follows the move you are viewing.
+- The move list shows a coloured classification icon for every reviewed move, and bad moves get a light warning tint.
+- The plan and quota card moved below the report so the review itself comes first.
+- Added the new labels (Accuracy, Game report, Evaluation graph) to all six language catalogs.
+
+[2026-12-11] - Game review is clearer and shows what Premium adds
+
+- The review page now has a status strip: it says when Stockfish is still checking positions, shows a live progress bar, and marks the coach as writing, ready, offline or locked. A short note explains the two parts: Stockfish rates the moves and the AI coach explains them.
+- A plan card is always visible. It shows the free review count used today, a usage meter, when the quota resets, and a link to the plans. Subscribers see their active Premium plan instead.
+- A new **Key moments** list shows the three costliest moves and jumps to them when clicked. Coach comments fade in when they arrive, the move list scrolls smoothly, and a failed coach review has a **Try again** button.
+- When the free review is used, the paywall says that the move ratings are complete and lists what Premium adds: unlimited reviews, move-by-move coach comments and the premium bots. The button shows the plan price and opens the Subscription page.
+- The quota count refreshes after a coach review finishes, so it is never stale.
+- All new copy is translated into English, Simplified Chinese, Traditional Chinese, Malay, Hindi and Tamil, and the key/placeholder checks pass.
+
 [2026-12-11] - A test now catches a broken API start
 
 - The deployed API can only start if plain Node can load every file it imports. Vite and esbuild resolve imports that Node rejects, so a missing `.js` extension can pass all local checks and still crash the deployed site.
