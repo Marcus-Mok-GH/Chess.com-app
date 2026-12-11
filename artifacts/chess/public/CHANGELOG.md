@@ -1,3 +1,8 @@
+[2026-12-11] - A test now catches a broken API start
+
+- The deployed API can only start if plain Node can load every file it imports. Vite and esbuild resolve imports that Node rejects, so a missing `.js` extension can pass all local checks and still crash the deployed site.
+- A new test starts the Vercel API entry in plain Node and fails if the entry cannot load. It runs in the normal test suite.
+
 [2026-12-11] - Bot games work again on the deployed site
 
 - The deployed API failed to start, so every request returned a server error and bot games could not get a move from the engine. The shared game-rules factory used two imports without the `.js` extension; the local dev server and tests resolve those, but the production Node loader does not.
