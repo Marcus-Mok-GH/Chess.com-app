@@ -115,4 +115,42 @@ describe('ChessGame restores the opponent from the server', () => {
       expect(saved.at(-1)).toMatchObject({ gameId: 'RESTORE1', botId: 'magnus' });
     });
   });
+
+  it('restores a custom opponent with its Elo', async () => {
+    // The player was White against a custom bot set to 1200.
+    h.match = {
+      game_code: 'RESTORE2',
+      result: 'in_progress',
+      fen: START_FEN,
+      move_history: [],
+      white_player_id: 7,
+      white_player_name: 'tester',
+      black_player_id: 42,
+      black_player_name: 'Custom Bot (1200)',
+      variant: null,
+      start_fen: null,
+    };
+
+    render(
+      <ChessGame
+        initialGameId="RESTORE2"
+        initialSelectedBot={NELSON}
+        initialPlayerColor="w"
+        onUiStateChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(h.controls?.selectedBot?.id).toBe('custom'));
+    expect(h.controls.selectedBot.rating).toBe(1200);
+
+    await waitFor(() => {
+      const saved = saveLocalGame.mock.calls.map((call) => call[0]).filter(Boolean);
+      expect(saved.at(-1)).toMatchObject({
+        gameId: 'RESTORE2',
+        botId: 'custom',
+        botName: 'Custom Bot (1200)',
+        customElo: 1200,
+      });
+    });
+  });
 });
