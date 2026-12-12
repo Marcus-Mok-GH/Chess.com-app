@@ -8,7 +8,7 @@ import { useT } from '../i18n/I18nContext';
 import GameBottomBar from '../components/GameBottomBar';
 import PlayModeSelect from '../components/PlayModeSelect';
 import PlaySetup from '../components/PlaySetup';
-import { BOTS, canAccessBot, createCustomBot } from '../engine/bots/bots';
+import { BOTS, botFromStoredName, canAccessBot, createCustomBot } from '../engine/bots/bots';
 import { getSubscription } from '../engine/coach/coachAI';
 import { generateGameId } from '../engine/game/gameId';
 import { VARIANT_STANDARD, VARIANT_CHESS960 } from '../engine/game/gameFactory';
@@ -41,6 +41,9 @@ function botFromSetup(setup) {
   if (setup.selectedBot) return setup.selectedBot;
   if (setup.botId === 'custom') return createCustomBot(setup.customElo ?? 1000);
   if (setup.botId) return BOTS.find((b) => b.id === setup.botId) || BOTS[0];
+  // Older records, or a server save, can hold only the opponent's name.
+  const byName = botFromStoredName(setup.botName);
+  if (byName) return byName;
   return BOTS.find((b) => b.id === 'nelson') || BOTS[0];
 }
 

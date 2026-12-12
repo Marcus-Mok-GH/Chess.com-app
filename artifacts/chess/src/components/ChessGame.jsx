@@ -11,7 +11,7 @@ import PlayerBar from './PlayerBar';
 import DebugPanel from './DebugPanel';
 import AnimatedPiece from './AnimatedPiece';
 import CoachingTip from './CoachingTip';
-import { BOTS, getRandomQuote, createCustomBot } from '../engine/bots/bots';
+import { BOTS, botFromStoredName, getRandomQuote, createCustomBot } from '../engine/bots/bots';
 import { resolveActiveBot, hasProvocationTriggered } from '../engine/bots/awakening';
 import { getCoachingFeedback } from '../engine/coach/coachAI';
 import { generateGameId } from '../engine/game/gameId';
@@ -372,8 +372,38 @@ function ChessGame(
 
         setGame(restoredGame);
         setMoveHistory(normalizedHistory);
+
+        // The saved row keeps the seats and the opponent's name. Restore the
+        // player's colour and the bot they picked, so a game resumed from the
+        // server does not fall back to the default bot (Nelson).
+        const myId = user?.id != null ? String(user.id) : null;
+        const isWhiteSeat = myId != null && String(match.white_player_id) === myId;
+        const isBlackSeat = myId != null && String(match.black_player_id) === myId;
+        const restoredColor = isWhiteSeat ? 'w' : isBlackSeat ? 'b' : null;
+        if (restoredColor) {
+          setPlayerColor(restoredColor);
+          playerColorRef.current = restoredColor;
+          const restoredOrientation = restoredColor === 'w' ? 'white' : 'black';
+          setBoardOrientation(restoredOrientation);
+          boardOrientationRef.current = restoredOrientation;
+
+          const opponentName = restoredColor === 'w'
+            ? match.black_player_name
+            : match.white_player_name;
+          const restoredBot = botFromStoredName(opponentName);
+          if (restoredBot) {
+            setSelectedBot(restoredBot);
+            // Set the ref now: the mirror below must save the real opponent.
+            selectedBotRef.current = restoredBot;
+            if (restoredBot.id === 'custom') {
+              setCustomElo(restoredBot.rating);
+              customEloRef.current = restoredBot.rating;
+            }
+          }
+        }
+
         setHasLoadedPersistedState(true);
-        // Mirror into localStorage for next refresh
+        // Mirror into localStorage for next refresh, now with the real opponent.
         persistLocalSnapshot(restoredGame, normalizedHistory);
         console.log('[ChessGame] Loaded game state from database');
       } catch (error) {

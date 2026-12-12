@@ -94,6 +94,19 @@ export function createCustomBot(elo) {
   };
 }
 
+/**
+ * Resolve the opponent saved on a game back to its bot. The server stores the
+ * bot by display name (e.g. "Magnus", "Custom Bot (1200)"), so a game restored
+ * from the database can get the same opponent the player chose.
+ */
+export function botFromStoredName(name) {
+  if (!name) return null;
+  const stored = String(name).trim();
+  const customMatch = /^Custom Bot \((\d+)\)$/i.exec(stored);
+  if (customMatch) return createCustomBot(Number(customMatch[1]));
+  return BOTS.find((bot) => bot.name === stored) || null;
+}
+
 // Helper to get random quote from array
 export function getRandomQuote(bot, category) {
   const quotes = bot.quotes[category];
