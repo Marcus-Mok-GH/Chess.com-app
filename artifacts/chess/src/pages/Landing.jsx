@@ -107,6 +107,10 @@ export default function Landing() {
   // Hero position — a sharp middlegame snapshot
   const [demoFen, setDemoFen] = useState(DEMO_FEN)
   const [selectedDemoSquare, setSelectedDemoSquare] = useState(null)
+  // Set by the visitor's first legal move on the hero board. The board is the
+  // page's strongest hook, so the first move turns the caption into an offer
+  // to keep playing for real instead of leaving the piece where it stands.
+  const [demoMoveMade, setDemoMoveMade] = useState(false)
 
   const handleDemoPieceDrop = (sourceSquare, targetSquare) => {
     const game = new Chess(demoFen)
@@ -119,6 +123,7 @@ export default function Landing() {
 
     setDemoFen(game.fen())
     setSelectedDemoSquare(null)
+    setDemoMoveMade(true)
     return true
   }
 
@@ -290,8 +295,25 @@ export default function Landing() {
                 enableDrawing={settings.enableDrawing}
               />
             </div>
-            <div className="hero-board-live">
-              <span className="dot" /> {' '}{t("Live preview")}</div>
+            <div className="hero-board-prompt" role="status">
+              {demoMoveMade ? (
+                <>
+                  <p className="hero-board-prompt-copy">
+                    {t("Nice move. Play it out for real?")}</p>
+                  <button
+                    className="btn-green"
+                    onClick={() => goTo('/play?quick=1')}
+                    type="button"
+                  >
+                    <Cpu size={16} />
+                    {t("Play a bot now")}<ArrowRight size={16} />
+                  </button>
+                </>
+              ) : (
+                <div className="hero-board-live">
+                  <span className="dot" /> {' '}{t("Your move — drag a piece to try the board")}</div>
+              )}
+            </div>
           </div>
 
           <div className="hero-copy">

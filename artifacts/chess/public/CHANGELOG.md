@@ -1,3 +1,8 @@
+[2026-12-12] - The landing board now invites the first move
+
+- The board on the landing page was already playable, but its caption said "Live preview", so a visitor could read it as a picture. The caption now says "Your move — drag a piece to try the board".
+- After the visitor's first legal move the caption becomes a short offer — "Nice move. Play it out for real?" — with a button that opens a bot game at once, the same quick start as the hero's **Play a Bot** button. Before this, the moved piece just stayed there and the visit went no further.
+
 [2026-12-11] - Game review works with a screen reader and the keyboard
 
 - Every move button now has a spoken name with the move number, the move, and the rating in words, for example "Move 1, e4, Best". The rating symbol is decoration only and is not read out.
