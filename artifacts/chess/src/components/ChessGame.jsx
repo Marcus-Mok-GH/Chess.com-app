@@ -167,6 +167,12 @@ function ChessGame(
   // bot move can never be requested or applied while one is in flight.
   const botApplyPendingRef = useRef(false);
   const suppressPersistRef = useRef(false);
+  // A finished game (resigned, checkmate, draw) stays finished: late snapshots
+  // must not mark it in progress again and put it back on the home page.
+  const finishedRef = useRef(
+    Boolean(restoredSnapshot?.hasResigned) ||
+      Boolean(restoredSnapshot?.result && restoredSnapshot.result !== 'in_progress'),
+  );
   const playerColorRef = useRef(playerColor);
   const boardOrientationRef = useRef(boardOrientation);
 
@@ -248,6 +254,8 @@ function ChessGame(
 
   const persistLocalSnapshot = useCallback((currentGame, currentHistory, extra = {}) => {
     if (suppressPersistRef.current || !currentGame) return;
+    // Keep the final result when a later render touches the board again.
+    if (finishedRef.current && !extra.result) return;
 
     const bot = selectedBotRef.current;
     const gameResult = extra.result
@@ -275,6 +283,7 @@ function ChessGame(
 
   const persistGame = useCallback(async (currentGame, currentHistory) => {
     if (!hasLoadedPersistedState || !currentGame || suppressPersistRef.current) return;
+    if (finishedRef.current) return;
 
     // Always keep a local snapshot so refresh survives even offline / as guest
     persistLocalSnapshot(currentGame, currentHistory);
@@ -625,6 +634,7 @@ function ChessGame(
     }
 
     // Local persistence first so finished games don't re-open as active on refresh
+    finishedRef.current = true;
     persistLocalSnapshot(game, moveHistory, {
       result: reason === 'resigned' ? 'resigned' : result,
       hasResigned: reason === 'resigned',
@@ -869,6 +879,7 @@ function ChessGame(
   const handleNewGame = useCallback(() => {
     const newId = generateGameId();
     suppressPersistRef.current = true;
+    finishedRef.current = false;
     clearLocalGame(gameId);
     setGameId(newId);
     navigate('/game/' + newId + '?mode=local', { replace: true });

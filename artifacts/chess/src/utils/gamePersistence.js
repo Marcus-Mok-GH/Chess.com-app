@@ -86,6 +86,17 @@ export function getActiveLocalGameId() {
   return id;
 }
 
+/**
+ * True when this device already finished the local game (resigned, won, lost
+ * or drawn). The server row can lag behind the board, so readers such as the
+ * home resume card must not offer a game this device has ended.
+ */
+export function isLocalGameFinished(gameId) {
+  const entry = loadLocalGame(gameId);
+  if (!entry) return false;
+  return Boolean(entry.hasResigned) || (entry.result && entry.result !== 'in_progress');
+}
+
 export function clearLocalGame(gameId) {
   if (!gameId) return;
   const id = String(gameId).toUpperCase();

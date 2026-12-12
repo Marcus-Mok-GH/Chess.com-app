@@ -262,13 +262,39 @@ router.post('/save', async (req, res) => {
         status = EXCLUDED.status,
         variant = EXCLUDED.variant, start_fen = EXCLUDED.start_fen,
         updated_at = CURRENT_TIMESTAMP
-      WHERE games.white_player_id = $11 OR games.black_player_id = $11
+      WHERE (games.white_player_id = $11 OR games.black_player_id = $11)
+        -- A finished game stays finished: a late in-progress snapshot from the
+        -- board must never re-open a match that was resigned or ended.
+        AND (games.result IS NULL OR games.result = 'in_progress'
+             OR EXCLUDED.result <> 'in_progress')
       RETURNING id, game_code, created_at`,
       [gameCode, whiteId, blackId, whiteName || 'Unknown', blackName || 'Bot',
        result, gameMode, finalFen || null, moveHistory, status, authUserId,
        normalizeVariant(requestedVariant), startFen || null]
     );
     if (insertResult.rows.length === 0) {
+      // A late in-progress snapshot of a finished game is refused by the
+      // update guard. That is not an error for the owner: report it as a
+      // successful no-op so the board does not log a false failure.
+      const existing = await query(
+        `SELECT id, game_code, result, white_player_id, black_player_id
+         FROM games WHERE game_code = $1 LIMIT 1`,
+        [gameCode]
+      );
+      const existingGame = existing.rows[0];
+      const isOwner = existingGame && (
+        String(existingGame.white_player_id) === String(authUserId) ||
+        String(existingGame.black_player_id) === String(authUserId)
+      );
+      const alreadyFinished = existingGame?.result && existingGame.result !== 'in_progress';
+      if (isOwner && alreadyFinished && result === 'in_progress') {
+        return res.json({
+          success: true,
+          message: 'Game already finished',
+          gameId: existingGame.id,
+          gameCode: existingGame.game_code,
+        });
+      }
       return errorResponse(res, 409, 'Game code belongs to another player');
     }
 

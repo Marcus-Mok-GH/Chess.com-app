@@ -1,3 +1,7 @@
+[2026-12-12] - A resigned bot game no longer comes back
+
+- A bot game you resigned (or finished) no longer shows up again as an in-progress game on the home page. The board stops saving mid-game snapshots after the result is set, the server ignores an in-progress save that arrives after the final one, and the home card skips any game this device already finished.
+
 [2026-12-12] - Start the bot game from the visitor's first move
 
 - Tapping **Play a bot now** after the first move on the landing board now opens the bot game at the position the visitor just reached, with their move preserved, instead of starting a fresh game.

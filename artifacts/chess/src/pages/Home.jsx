@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useUser } from '../contexts/UserContext'
 import { Wifi, WifiOff, Play, ArrowUpRight } from 'lucide-react'
 import api from '../services/api'
+import { isLocalGameFinished } from '../utils/gamePersistence'
 import DailyPuzzleStreak from '../components/DailyPuzzleStreak'
 import AccountRequired from '../components/AccountRequired'
 import './Home.css'
@@ -25,7 +26,10 @@ export default function Home() {
     let cancelled = false
     api.getLatestIncompleteLocalGame(user.username)
       .then((game) => {
-        if (!cancelled) setIncompleteGame(game)
+        if (cancelled) return
+        // The server row can lag behind the board, or a save can fail offline.
+        // Do not offer a game this device already resigned or finished.
+        setIncompleteGame(game && !isLocalGameFinished(game.game_code) ? game : null)
       })
       .catch((error) => {
         console.error('[Home] Failed to load incomplete local game:', error)

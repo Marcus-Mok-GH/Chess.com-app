@@ -1,3 +1,6 @@
+### Fixed
+- (2026-12-12) A bot game that ends no longer comes back to the home page. Once a game has a final result (resign, checkmate, draw), the board stops writing in-progress snapshots, and `POST /api/games/save` refuses to let an in-progress snapshot overwrite a finished row, so a late autosave cannot re-open the match. The home resume card also skips any game this device already finished, for the case where the server row lags behind or a save fails offline. A late in-progress save of a finished game now gets a successful no-op from the server instead of a 409 error. New registered tests: `components/ChessGame.resign.test.jsx` and `routes/games.localSave.test.js`.
+
 ### Changed
 - (2026-11-17) The AI coach runs on a single model: `COACH_MODEL` defaults to `community/YoannDev90/vercel-nemotron-3.5-lightning:free`, and the `laguna` fallback (`COACH_FREE_MODEL`, the no-account free path, and the retry-on-502 behaviour) is gone — a failed or over-budget coach call now returns an error instead of quietly answering from a different model. The status payload reports the one model and `billing: user-pays`. The Pollinations authorisation lifetime also defaults to 30 days instead of 7.
 

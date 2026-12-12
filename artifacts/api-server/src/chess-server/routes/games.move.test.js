@@ -746,7 +746,12 @@ describe('authenticated local game persistence', () => {
     app.use('/api/games', gameRoutes);
     query
       .mockResolvedValueOnce({ rows: [{ username: 'AuthenticatedPlayer' }] })
-      .mockResolvedValueOnce({ rows: [] });
+      // the guarded upsert matches nothing
+      .mockResolvedValueOnce({ rows: [] })
+      // the row belongs to a different account
+      .mockResolvedValueOnce({
+        rows: [{ id: 5, game_code: 'LOCAL1', result: 'in_progress', white_player_id: 999, black_player_id: null }],
+      });
 
     const res = await loopback(app, 'POST', '/api/games/save', localSavePayload());
 
