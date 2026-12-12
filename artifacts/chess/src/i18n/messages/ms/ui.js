@@ -669,6 +669,9 @@ const ui = {
   "Evaluation graph": "Graf penilaian",
   "Building the evaluation graph…": "Membina graf penilaian…",
   "Evaluation graph unavailable.": "Graf penilaian tidak tersedia.",
+  "Nice move. Play it out for real?": "Langkah bagus. Mainkan sampai habis?",
+  "Play a bot now": "Lawan bot sekarang",
+  "Your move — drag a piece to try the board": "Giliran anda — seret sekeping untuk cuba papan",
 };
 
 export default ui;

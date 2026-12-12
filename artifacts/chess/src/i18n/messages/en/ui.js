@@ -670,6 +670,9 @@ const ui = {
   "Evaluation graph": "Evaluation graph",
   "Building the evaluation graph…": "Building the evaluation graph…",
   "Evaluation graph unavailable.": "Evaluation graph unavailable.",
+  "Nice move. Play it out for real?": "Nice move. Play it out for real?",
+  "Play a bot now": "Play a bot now",
+  "Your move — drag a piece to try the board": "Your move — drag a piece to try the board",
 };
 
 export default ui;

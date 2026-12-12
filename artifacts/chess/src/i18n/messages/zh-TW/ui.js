@@ -669,6 +669,9 @@ const ui = {
   "Evaluation graph": "評估曲線",
   "Building the evaluation graph…": "正在建立評估曲線……",
   "Evaluation graph unavailable.": "評估曲線暫不可用。",
+  "Nice move. Play it out for real?": "好棋。要真正下完嗎？",
+  "Play a bot now": "立即與機器人對弈",
+  "Your move — drag a piece to try the board": "輪到你了 — 拖動棋子試試棋盤",
 };
 
 export default ui;

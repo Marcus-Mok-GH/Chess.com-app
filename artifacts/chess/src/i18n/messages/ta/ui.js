@@ -669,6 +669,9 @@ const ui = {
   "Evaluation graph": "மதிப்பீட்டு வரைபடம்",
   "Building the evaluation graph…": "மதிப்பீட்டு வரைபடம் உருவாக்கப்படுகிறது…",
   "Evaluation graph unavailable.": "மதிப்பீட்டு வரைபடம் கிடைக்கவில்லை.",
+  "Nice move. Play it out for real?": "நல்ல நகர்வு. உண்மையாக விளையாடலாமா?",
+  "Play a bot now": "இப்போது பாட் உடன் விளையாடு",
+  "Your move — drag a piece to try the board": "உங்கள் நகர்வு — பலகையை முயற்சிக்க ஒரு காயை இழுக்கவும்",
 };
 
 export default ui;

@@ -1,3 +1,7 @@
+[2026-12-12] - Translate the landing board prompts
+
+- Added "Nice move. Play it out for real?", "Play a bot now" and "Your move — drag a piece to try the board" to the English catalog and translated all three into Chinese (Simplified and Traditional), Malay, Tamil and Hindi.
+
 [2026-12-12] - The landing board now invites the first move
 
 - The board on the landing page was already playable, but its caption said "Live preview", so a visitor could read it as a picture. The caption now says "Your move — drag a piece to try the board".

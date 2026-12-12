@@ -669,6 +669,9 @@ const ui = {
   "Evaluation graph": "मूल्यांकन ग्राफ़",
   "Building the evaluation graph…": "मूल्यांकन ग्राफ़ बन रहा है…",
   "Evaluation graph unavailable.": "मूल्यांकन ग्राफ़ उपलब्ध नहीं है।",
+  "Nice move. Play it out for real?": "अच्छी चाल। असल में खेलें?",
+  "Play a bot now": "अभी बॉट के साथ खेलें",
+  "Your move — drag a piece to try the board": "आपकी चाल — बोर्ड आज़माने के लिए एक मोहरा खींचें",
 };
 
 export default ui;
