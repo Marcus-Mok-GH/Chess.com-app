@@ -12,6 +12,7 @@ import { BOTS, canAccessBot, createCustomBot } from '../engine/bots/bots';
 import { getSubscription } from '../engine/coach/coachAI';
 import { generateGameId } from '../engine/game/gameId';
 import { VARIANT_STANDARD, VARIANT_CHESS960 } from '../engine/game/gameFactory';
+import { Chess } from 'chess.js';
 import { chess960StartFen, randomChess960Index } from '../engine/chess960/positions';
 import { resolvePlayerColor } from '../utils/playerColor';
 import api from '../services/api';
@@ -24,6 +25,16 @@ import {
 import './Play.css';
 
 const STANDARD_START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+function isValidFen(fen) {
+  try {
+    // eslint-disable-next-line no-new
+    new Chess(fen);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function botFromSetup(setup) {
   if (!setup) return BOTS.find((b) => b.id === 'nelson') || BOTS[0];
@@ -118,6 +129,11 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
   // opponent. The full setup stays one tap away (New in the game bar, and the
   // Play tab).
   const quickStart = !initialGameId && searchParams.get('quick') === '1';
+  // Optional starting position passed by the landing board: the visitor's first
+  // move, so the bot game continues from that position instead of a fresh one.
+  const fenParam = searchParams.get('fen');
+  const quickStartFen =
+    quickStart && fenParam && isValidFen(fenParam) ? fenParam : null;
   const [quickStarting, setQuickStarting] = useState(quickStart);
   const quickStartedRef = useRef(false);
 
@@ -134,17 +150,21 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
     if (!quickStart || quickStartedRef.current) return;
     // The ref keeps the start idempotent against re-renders and StrictMode.
     quickStartedRef.current = true;
-    startGame(generateGameId(), true).finally(() => setQuickStarting(false));
+    startGame(generateGameId(), true, quickStartFen).finally(() => setQuickStarting(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quickStart]);
 
-  async function startGame(startGameId, replace = false) {
+  async function startGame(startGameId, replace = false, overrideStartFen = null) {
     const gameId = startGameId;
     // 'random' resolves to a concrete color at start (rerolled on every New Game)
     const resolvedColor = resolvePlayerColor(playerColor);
     // A chess960 game draws one of the 960 starting positions now; the game
-    // keeps it for its whole lifetime.
-    const startFen = variant === VARIANT_CHESS960 ? chess960StartFen(randomChess960Index()) : null;
+    // keeps it for its whole lifetime. An override (e.g. the visitor's first
+    // move from the landing board) takes precedence and starts the game from
+    // that position instead.
+    const startFen =
+      overrideStartFen ||
+      (variant === VARIANT_CHESS960 ? chess960StartFen(randomChess960Index()) : null);
     setStartFen(startFen);
     const startingFen = startFen || STANDARD_START_FEN;
     if (!user) {

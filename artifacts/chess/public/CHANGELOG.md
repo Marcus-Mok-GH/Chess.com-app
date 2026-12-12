@@ -1,3 +1,7 @@
+[2026-12-12] - Start the bot game from the visitor's first move
+
+- Tapping **Play a bot now** after the first move on the landing board now opens the bot game at the position the visitor just reached, with their move preserved, instead of starting a fresh game.
+
 [2026-12-12] - Translate the landing board prompts
 
 - Added "Nice move. Play it out for real?", "Play a bot now" and "Your move — drag a piece to try the board" to the English catalog and translated all three into Chinese (Simplified and Traditional), Malay, Tamil and Hindi.

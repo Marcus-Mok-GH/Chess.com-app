@@ -302,7 +302,7 @@ export default function Landing() {
                     {t("Nice move. Play it out for real?")}</p>
                   <button
                     className="btn-green"
-                    onClick={() => goTo('/play?quick=1')}
+                    onClick={() => goTo(`/play?quick=1&fen=${encodeURIComponent(demoFen)}`)}
                     type="button"
                   >
                     <Cpu size={16} />
