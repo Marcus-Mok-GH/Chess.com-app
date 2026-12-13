@@ -19,6 +19,7 @@ import {
   BookOpen,
   Building2,
   Crown,
+  Crosshair,
   DoorOpen,
   History,
   House,
@@ -39,6 +40,7 @@ const Play = lazy(() => import('./pages/Play'))
 const OnlinePlay = lazy(() => import('./pages/OnlinePlay'))
 const GameHistory = lazy(() => import('./pages/GameHistory'))
 const GameReview = lazy(() => import('./pages/GameReview'))
+const AdvancedStats = lazy(() => import('./pages/AdvancedStats'))
 const Subscription = lazy(() => import('./pages/Subscription'))
 const Game = lazy(() => import('./pages/Game'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -63,6 +65,7 @@ function getTitle(path) {
   if (path === '/play') return 'Play'
   if (path === '/online') return 'Online Play'
   if (path === '/history') return 'Game History'
+  if (path === '/stats') return 'Advanced Stats'
   if (path === '/settings') return 'Settings'
   if (path === '/subscription') return 'Subscription'
   if (path === '/terms') return 'Terms of Service'
@@ -161,6 +164,10 @@ function AppHeader({ isGameRoute = false }) {
             <Link to="/history" className={`sidebar-item ${currentPath === '/history' ? 'active' : ''}`}>
               <span className="sidebar-icon"><History size={17} /></span>
               <span className="sidebar-label">{t("Archive")}</span>
+            </Link>
+            <Link to="/stats" className={`sidebar-item ${currentPath === '/stats' ? 'active' : ''}`}>
+              <span className="sidebar-icon"><Crosshair size={17} /></span>
+              <span className="sidebar-label">{t("Advanced Stats")}</span>
             </Link>
             {user?.isAdmin && (
               <Link to="/admin" className={`sidebar-item ${currentPath === '/admin' ? 'active' : ''}`}>
@@ -419,6 +426,7 @@ export default function App({ Router = BrowserRouter, routerProps = {}, initialU
                   <Route path="/online/:gameId" element={<OnlinePlay />} />
                   <Route path="/game/:gameId" element={<Game />} />
                   <Route path="/history" element={<RequireAuth fallback={<RouteFallback />}><GameHistory /></RequireAuth>} />
+                  <Route path="/stats" element={<RequireAuth fallback={<RouteFallback />}><Suspense fallback={<RouteFallback />}><AdvancedStats /></Suspense></RequireAuth>} />
                   <Route path="/review/:gameCode" element={<Suspense fallback={<RouteFallback />}><GameReview /></Suspense>} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/subscription" element={<Suspense fallback={<RouteFallback />}><Subscription /></Suspense>} />

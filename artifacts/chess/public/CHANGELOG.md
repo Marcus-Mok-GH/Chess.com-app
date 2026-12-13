@@ -1,3 +1,11 @@
+[2026-12-13] - Advanced Stats: openings, tactics, strategy and endgames
+
+- A new **Advanced Stats** page (sidebar and the mobile More menu) grades four parts of your game the way chess.com's Advanced Stats does: Openings, Tactics, Strategy and Endgames.
+- Each card shows a grade from the move classifications (**Best**, **Excellent**, **Good**, **Inaccuracy**, **Mistake**, **Blunder**), your accuracy in that phase, the number of moves analyzed, and the percentage of each move type.
+- Chess.com does not publish its phase boundaries or peer ratings, and its public API does not return these stats, so the page measures your own saved games here with Stockfish. Openings are the first 10 moves (longer while the opening book still covers the play, up to 15), the endgame starts when both sides have 13 points or less of non-pawn material left, and middlegame moves split into Tactics (a capture or check) and Strategy (everything else).
+- Recent games weigh more than older ones, so the grades follow your current form. Analysis is saved on this device, runs on your five newest games when you press **Analyze my games**, and shows live progress.
+- New labels are translated into all six languages, and the phase and grading rules have unit tests.
+
 [2026-12-13] - Meet the bots on the landing page
 
 - The landing page now shows four bot personalities under the hero: Nelson (conspiracy theorist), Stallfish (the fish that refuses to end the game), Magnus (ruthless trash-talker) and Saitama (one punch). Each card shows the avatar, rating, personality and a one-line description.

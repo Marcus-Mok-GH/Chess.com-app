@@ -1,0 +1,349 @@
+.advanced-stats-page {
+  min-height: 100svh;
+  background: var(--bg-page);
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(129, 182, 76, 0.06), transparent 65%);
+  color: var(--text-secondary);
+  padding: 3rem 2rem;
+}
+
+.advanced-stats-container {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.astats-header {
+  margin-bottom: 1.75rem;
+}
+
+.astats-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+
+.astats-header h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0 0 0.35rem;
+  letter-spacing: -0.02em;
+}
+
+.astats-subtitle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.astats-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.astats-count {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.astats-count strong {
+  color: var(--text-primary);
+}
+
+.astats-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.5rem 1.1rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.astats-run:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.astats-run:disabled {
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.astats-progress {
+  margin-bottom: 1.25rem;
+}
+
+.astats-progress-track {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.astats-progress-fill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.3s ease;
+}
+
+.astats-progress-text {
+  display: block;
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.astats-error {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(231, 76, 60, 0.25);
+  border-radius: var(--radius-md);
+  background: rgba(231, 76, 60, 0.08);
+  color: #e57373;
+  font-size: 0.875rem;
+}
+
+.astats-empty {
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.astats-empty p {
+  margin: 0 0 0.35rem;
+}
+
+.astats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.astats-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.15rem 1.25rem 1.25rem;
+  background: var(--card);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.astats-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.astats-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-muted);
+  color: var(--primary);
+}
+
+.astats-card-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.astats-grade {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.astats-grade--empty {
+  border-color: var(--border);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.astats-card-accuracy {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.astats-accuracy-value {
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.03em;
+}
+
+.astats-accuracy-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.astats-accuracy-moves {
+  margin-left: auto;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.astats-classes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.astats-class-row {
+  display: grid;
+  grid-template-columns: auto 5.5rem minmax(0, 1fr) 2.6rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.astats-class-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.astats-class-name {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.astats-class-bar {
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.astats-class-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+
+.astats-class-pct {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.astats-card-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.astats-note {
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.astats-note a {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.astats-note a:hover {
+  text-decoration: underline;
+}
+
+.astats-message {
+  padding: 2rem;
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.spin {
+  animation: astats-spin 1s linear infinite;
+}
+
+@keyframes astats-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 760px) {
+  .astats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .advanced-stats-page {
+    padding: 1.5rem 1rem calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .astats-header h1 {
+    font-size: 1.6rem;
+  }
+
+  .astats-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .astats-run {
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .astats-class-row {
+    grid-template-columns: auto 4.75rem minmax(0, 1fr) 2.4rem;
+  }
+}
