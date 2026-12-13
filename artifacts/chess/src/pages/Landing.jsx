@@ -5,6 +5,7 @@ import { useUser } from '../contexts/UserContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { getActiveLocale } from '../i18n/translate'
 import ChessBoard from '../components/ChessBoard'
+import { BOTS, getBotRatingDisplay } from '../engine/bots/bots'
 import { Chess } from 'chess.js'
 import {
   Cpu,
@@ -69,6 +70,11 @@ const FEATURES = [
     cta: 'Open the archive',
   },
 ]
+
+// A few of the bots, shown by name on the landing page. The bot personalities
+// are this site's difference from every other chess board, so a visitor sees
+// one before they leave instead of only "Play a bot".
+const FEATURED_BOT_IDS = ['nelson', 'stallfish', 'magnus', 'saitama']
 
 const FOOTER_LINKS = [
   { label: 'Support', href: 'mailto:support@playchess.app' },
@@ -385,6 +391,38 @@ export default function Landing() {
             </li>
           ))}
         </ul>
+
+        {/* === Meet the bots — each card starts that game at once === */}
+        <section className="landing-bots" aria-labelledby="landing-bots-title">
+          <div className="landing-bots-head">
+            <h2 id="landing-bots-title">{t("Bots")}</h2>
+            <p>{t("Choose your opponent:")}</p>
+          </div>
+          <ul className="landing-bot-list" role="list">
+            {FEATURED_BOT_IDS.map((id) => {
+              const bot = BOTS.find((b) => b.id === id)
+              if (!bot) return null
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    className="landing-bot-card"
+                    style={{ '--bot-color': bot.color }}
+                    onClick={() => goTo(`/play?quick=1&bot=${id}`)}
+                  >
+                    <span className="landing-bot-avatar" aria-hidden="true">{bot.avatar}</span>
+                    <span className="landing-bot-name">{t(bot.name)}</span>
+                    <span className="landing-bot-rating">
+                      {t('Rating: {rating}', { rating: getBotRatingDisplay(bot) })}
+                    </span>
+                    <span className="landing-bot-personality">{t(bot.personality)}</span>
+                    <span className="landing-bot-description">{t(bot.description)}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
 
         {/* === Footer === */}
         <footer className="landing-footer">

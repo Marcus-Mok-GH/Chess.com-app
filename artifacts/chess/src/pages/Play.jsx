@@ -8,7 +8,7 @@ import { useT } from '../i18n/I18nContext';
 import GameBottomBar from '../components/GameBottomBar';
 import PlayModeSelect from '../components/PlayModeSelect';
 import PlaySetup from '../components/PlaySetup';
-import { BOTS, botFromStoredName, canAccessBot, createCustomBot } from '../engine/bots/bots';
+import { BOTS, botFromStoredName, botRequiresSubscription, canAccessBot, createCustomBot } from '../engine/bots/bots';
 import { getSubscription } from '../engine/coach/coachAI';
 import { generateGameId } from '../engine/game/gameId';
 import { VARIANT_STANDARD, VARIANT_CHESS960 } from '../engine/game/gameFactory';
@@ -121,9 +121,18 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
   // the game can be mounted in place, not only through navigation state.
   const [startFen, setStartFen] = useState(mergedSetup?.startFen ?? null);
   const [customElo, setCustomElo] = useState(mergedSetup?.customElo ?? 1000);
-  const [selectedBot, setSelectedBot] = useState(
-    () => mergedSetup?.selectedBot || BOTS.find((b) => b.id === 'nelson') || BOTS[0],
-  );
+  const [selectedBot, setSelectedBot] = useState(() => {
+    if (mergedSetup?.selectedBot) return mergedSetup.selectedBot;
+    // The landing page's bot cards link here with ?quick=1&bot=<id> and expect
+    // that opponent. Premium bots stay behind the paywall: a hand-typed id must
+    // not unlock them, so those links fall back to the default opponent.
+    const requestedId = searchParams.get('bot');
+    const requestedBot = requestedId ? BOTS.find((b) => b.id === requestedId) : null;
+    const quickBotLink =
+      !initialGameId && searchParams.get('quick') === '1' && requestedBot;
+    if (quickBotLink && !botRequiresSubscription(requestedBot)) return requestedBot;
+    return BOTS.find((b) => b.id === 'nelson') || BOTS[0];
+  });
   const [activeGameId, setActiveGameId] = useState(effectiveGameId);
 
   // The landing hero's "Play a Bot" links here with ?quick=1: the visitor has

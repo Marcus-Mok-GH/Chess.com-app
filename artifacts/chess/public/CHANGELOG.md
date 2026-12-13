@@ -1,3 +1,10 @@
+[2026-12-13] - Meet the bots on the landing page
+
+- The landing page now shows four bot personalities under the hero: Nelson (conspiracy theorist), Stallfish (the fish that refuses to end the game), Magnus (ruthless trash-talker) and Saitama (one punch). Each card shows the avatar, rating, personality and a one-line description.
+- Tapping a bot card starts a game against that bot at once, with no setup screen, the same quick start as the hero's **Play a Bot** button.
+- `?bot=<id>` is new on the Play page quick start. Premium bots (Rex, Nadia) are not unlocked by the link; it falls back to the default opponent.
+- All copy on the new section reuses strings that are already translated into all six languages.
+
 [2026-12-13] - Welcome tour for everyone, five steps long
 
 - The first-visit tour now greets guests too, not just signed-in players: a visitor who opens Play, the home page or any other page gets the same welcome, with one quiet line saying an account is what keeps their rating and streaks.
