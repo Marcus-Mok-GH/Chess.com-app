@@ -1,3 +1,11 @@
+[2026-12-13] - Welcome tour for everyone, five steps long
+
+- The first-visit tour now greets guests too, not just signed-in players: a visitor who opens Play, the home page or any other page gets the same welcome, with one quiet line saying an account is what keeps their rating and streaks.
+- The tour grew from three steps to five: what PlayChess is, playing bots or ranked (Chess960 included), training with puzzles, openings and game review, meeting the AI coach, and the clubs, friends and leaderboard.
+- It stays out of the way where it would interrupt: the landing hero with its first-move board, the quick-start game that opens from that board, and any live game or review.
+- All of the tour's copy — titles, bodies and chips — is now translated into Chinese (Simplified and Traditional), Malay, Tamil and Hindi instead of falling back to English.
+- Settings → About has a **Replay the welcome tour** row, so anyone can see the tour again; the admin replay button is unchanged. The step doodles are also centred now, and the progress dots grow with the number of steps.
+
 [2026-12-12] - A resigned bot game no longer comes back
 
 - A bot game you resigned (or finished) no longer shows up again as an in-progress game on the home page. The board stops saving mid-game snapshots after the result is set, the server ignores an in-progress save that arrives after the final one, and the home card skips any game this device already finished.

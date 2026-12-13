@@ -49,10 +49,31 @@ describe('OnboardingModal', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('stays hidden for anonymous visitors', () => {
+  it('welcomes anonymous visitors too, with a guest note instead of a sign-in wall', () => {
     mockUseUser.mockReturnValue({ user: null, isLoading: false });
     renderModal();
 
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByText(/playing as a guest/i)).toBeTruthy();
+  });
+
+  it('stays out of the way on the landing hero and over a live game', () => {
+    mockUseUser.mockReturnValue({ user: null, isLoading: false });
+
+    const landing = renderModal('/');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    landing.unmount();
+
+    const game = renderModal('/game/abc123');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    game.unmount();
+
+    const online = renderModal('/online/abc123');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    online.unmount();
+
+    // The landing hero's first move opens Play with a game already starting.
+    const quick = renderModal('/play?quick=1');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -80,6 +101,12 @@ describe('OnboardingModal', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Train and improve')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Meet your coach')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Join the community')).toBeTruthy();
     expect(screen.getByRole('button', { name: /let's play/i })).toBeTruthy();
   });
 
@@ -108,8 +135,9 @@ describe('OnboardingModal', () => {
   it('marks the tour as seen when completed', () => {
     renderModal();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    for (let i = 0; i < 4; i += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    }
     fireEvent.click(screen.getByRole('button', { name: /let's play/i }));
 
     expect(window.localStorage.getItem('playchess:onboarding-v1')).toBe('1');
@@ -147,18 +175,18 @@ describe('OnboardingModal', () => {
   it('swaps the step content as the tour advances and loads the chalk font once', () => {
     renderModal();
 
-    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+    expect(screen.getByText('Step 1 of 5')).toBeTruthy();
     expect(screen.getByText('Welcome to PlayChess')).toBeTruthy();
     // The handwriting font is fetched lazily, only when the tour appears.
     expect(document.querySelector('link[data-onboarding-font]')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Step 2 of 3')).toBeTruthy();
+    expect(screen.getByText('Step 2 of 5')).toBeTruthy();
     expect(screen.getByText('Play your way')).toBeTruthy();
     expect(document.querySelectorAll('link[data-onboarding-font]').length).toBe(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Step 3 of 3')).toBeTruthy();
+    expect(screen.getByText('Step 3 of 5')).toBeTruthy();
     expect(screen.getByText('Train and improve')).toBeTruthy();
   });
 
@@ -260,16 +288,29 @@ describe('OnboardingModal', () => {
       requestOnboardingTour();
     });
 
-    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+    expect(screen.getByText('Step 1 of 5')).toBeTruthy();
 
     // Dismissing the replay hides it again.
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('ignores an on-demand request while signed out', () => {
+  it('lets a guest replay the tour from Settings, even after seeing it', () => {
     mockUseUser.mockReturnValue({ user: null, isLoading: false });
+    window.localStorage.setItem('playchess:onboarding-v1', '1');
     renderModal();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    act(() => {
+      requestOnboardingTour();
+    });
+
+    expect(screen.getByText('Step 1 of 5')).toBeTruthy();
+    expect(screen.getByText(/playing as a guest/i)).toBeTruthy();
+  });
+
+  it('ignores an on-demand request while a live game is on screen', () => {
+    renderModal('/game/abc123');
 
     act(() => {
       requestOnboardingTour();

@@ -8,6 +8,7 @@ import { useUser } from '../contexts/UserContext';
 import api from '../services/api';
 import { getCoachStatus, getSubscription } from '../engine/coach/coachAI';
 import { clearOnlineSession } from '../utils/gamePersistence';
+import { requestOnboardingTour } from '../utils/onboardingBus';
 import { I18nProvider } from '../i18n/I18nContext';
 
 vi.mock('../contexts/SettingsContext', async (importOriginal) => ({
@@ -32,6 +33,10 @@ vi.mock('../engine/coach/coachAI', () => ({
 
 vi.mock('../utils/gamePersistence', () => ({
   clearOnlineSession: vi.fn(),
+}));
+
+vi.mock('../utils/onboardingBus', () => ({
+  requestOnboardingTour: vi.fn(),
 }));
 
 const DEFAULT_TEST_SETTINGS = {
@@ -383,6 +388,17 @@ describe('Settings page', () => {
       const connectButton = await screen.findByRole('button', { name: 'Sign in first' });
       fireEvent.click(connectButton);
       expect(screen.getByTestId('login-page')).toBeTruthy();
+    });
+  });
+
+  describe('Welcome tour', () => {
+    it('replays the tour from the About section', () => {
+      renderSettings();
+
+      const about = document.getElementById('about');
+      fireEvent.click(within(about).getByRole('button', { name: 'Replay the welcome tour' }));
+
+      expect(requestOnboardingTour).toHaveBeenCalled();
     });
   });
 });

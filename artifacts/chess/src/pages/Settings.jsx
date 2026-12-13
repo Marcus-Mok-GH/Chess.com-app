@@ -24,12 +24,14 @@ import {
   Languages,
   Bot,
   CreditCard,
+  Sparkles,
 } from 'lucide-react';
 import { useI18n, useT } from '../i18n/I18nContext';
 import { SUPPORTED_LOCALES } from '../i18n/locales';
 import { connectCoach, disconnectCoach, getCoachStatus, getSubscription } from '../engine/coach/coachAI';
 import api from '../services/api';
 import { clearOnlineSession } from '../utils/gamePersistence';
+import { requestOnboardingTour } from '../utils/onboardingBus';
 import './Settings.css';
 
 const BOARD_THEMES = [
@@ -807,6 +809,19 @@ export default function Settings() {
         </Section>
 
         <Section id="about" icon={ScrollText} title={t("About")}>
+          <div className="setting-item">
+            <div className="setting-info">
+              <div className="setting-title">
+                <Sparkles className="setting-icon" size={16} aria-hidden="true" />
+                <span>{t("Welcome tour")}</span>
+              </div>
+              <span className="setting-desc">{t("Show the five-step intro again")}</span>
+            </div>
+            <button className="link-button" type="button" onClick={() => requestOnboardingTour()}>
+              {t("Replay the welcome tour")}
+            </button>
+          </div>
+
           <div className="setting-item">
             <div className="setting-info">
               <div className="setting-title">

@@ -85,6 +85,9 @@
 }
 
 .onboarding-doodle {
+  /* The app's global svg rule makes these block-level, so centre explicitly. */
+  display: block;
+  margin: 0 auto;
   width: 96px;
   height: 96px;
   color: var(--chesscom-green, #81b64c);
@@ -145,6 +148,7 @@
   display: block;
   width: 140px;
   height: 26px;
+  max-width: 100%;
   margin: 0 auto 1.35rem;
   transform: rotate(-2deg);
 }
@@ -182,6 +186,15 @@
   display: flex;
   justify-content: center;
   gap: 0.75rem;
+}
+
+/* Guests get one quiet line under the buttons: nothing is gated, but a
+   signed-in account is what keeps their progress. */
+.onboarding-guest-note {
+  margin: 0.9rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--chesscom-text-dim, #bababa);
 }
 
 .onboarding-btn {
