@@ -52,11 +52,13 @@ const themeColors = {
  * @param {Object} props - Board configuration and interaction handlers.
  * @param {string|Object} [props.position] - FEN string or object with a fen() method; defaults to the starting position.
  * @param {Function} [props.onSquareClick] - Receives the clicked square.
+ * @param {Function} [props.squareRenderer] - Optionally renders square contents, preserving the shared board styling.
  * @param {Function} [props.onPieceDrop] - Receives source and target squares; must return a synchronous truthy value to accept a move.
  * @param {Function} [props.canDragPiece] - Receives piece type and square; defaults to allowing dragging when absent or returning null/undefined.
  * @param {'white'|'black'} [props.boardOrientation='white'] - Side displayed at the bottom.
  * @param {Object} [props.customSquareStyles={}] - Styles keyed by square name.
  * @param {boolean} [props.showCoordinates=true] - Whether to display board coordinates.
+ * @param {boolean} [props.showAnimations=true] - Whether piece movement transitions are enabled.
  * @param {'green'|'brown'|'blue'|'purple'} [props.boardTheme='green'] - Board palette; unknown values use green colors.
  * @param {boolean} [props.enableDrawing=true] - Whether right-click drawing (arrows and square circles) is allowed.
  * @returns {import('react').ReactElement} The board inside its styled wrapper.
@@ -64,11 +66,13 @@ const themeColors = {
 function ChessBoard({
   position,
   onSquareClick,
+  squareRenderer,
   onPieceDrop,
   canDragPiece,
   boardOrientation = 'white',
   customSquareStyles = EMPTY_SQUARE_STYLES,
   showCoordinates = true,
+  showAnimations = true,
   boardTheme = 'green',
   enableDrawing = true,
 }) {
@@ -124,9 +128,11 @@ function ChessBoard({
     position: currentFen,
     boardOrientation,
     showNotation: showCoordinates,
+    showAnimations,
     animationDurationInMs: 300,
     pieces: CUSTOM_PIECES,
     squareStyles: customSquareStyles,
+    squareRenderer,
     darkSquareStyle: { backgroundColor: colors.dark },
     lightSquareStyle: { backgroundColor: colors.light },
     allowDragging: true,
@@ -157,7 +163,9 @@ function ChessBoard({
     currentFen,
     boardOrientation,
     showCoordinates,
+    showAnimations,
     customSquareStyles,
+    squareRenderer,
     colors,
     enableDrawing,
     arrowOptions,

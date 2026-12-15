@@ -1,3 +1,9 @@
+[2026-12-15] - Use the regular-match board in the onboarding tutorial
+
+- Replaced the tutorial's hand-built Unicode board and separate beige/olive colors with the shared ChessBoard, default green square palette, and SVG pieces used in regular matches.
+- Kept legal-move highlighting and the tutorial's localized screen-reader labels, click controls, and keyboard activation.
+- Disabled piece-transition animations in this guided board so tutorial moves update without unnecessary movement effects.
+
 [2026-12-15] - A guided, personalized first-run onboarding
 
 - Replaced the five-card product tour with a three-step path: choose a first destination and experience level, make a legal move on an interactive chessboard, then launch directly into bots, online play, or puzzles.

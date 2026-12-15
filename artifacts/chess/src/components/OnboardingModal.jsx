@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useUser } from '../contexts/UserContext';
 import { useT } from '../i18n/I18nContext';
+import ChessBoard from './ChessBoard';
 import { setOnboardingActive, subscribeOnboardingTour } from '../utils/onboardingBus';
 import './OnboardingModal.css';
 
@@ -23,11 +24,6 @@ const EXPERIENCES = [
   { id: 'intermediate', label: 'Intermediate', botId: 'elena', botName: 'Elena' },
   { id: 'advanced', label: 'Advanced', botId: 'viktor', botName: 'Viktor' },
 ];
-
-const PIECES = {
-  w: { p: '♙', n: '♘', b: '♗', r: '♖', q: '♕', k: '♔' },
-  b: { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' },
-};
 
 const PIECE_NAMES = {
   w: { p: 'White pawn', n: 'White knight', b: 'White bishop', r: 'White rook', q: 'White queen', k: 'White king' },
@@ -261,8 +257,6 @@ export default function OnboardingModal() {
     : preferences.goal === 'puzzles'
       ? user ? t('Open puzzles') : t('Sign in to open puzzles')
       : t('Start with {bot}', { bot: level.botName });
-  const board = boardFen ? new Chess(boardFen).board() : new Chess().board();
-
   return (
     <div className="onboarding-overlay">
       <div
@@ -333,32 +327,56 @@ export default function OnboardingModal() {
           <section className="onboarding-stage onboarding-stage--tutorial" aria-labelledby="onboarding-title">
             <h2 id="onboarding-title" className="onboarding-title">{t('Make your first move')}</h2>
             <p className="onboarding-body">{t('Select a white piece and a highlighted legal square. Try e2 to e4.')}</p>
-            <div className="onboarding-board" role="group" aria-label={t('Interactive chessboard')}>
-              {board.map((row, rowIndex) => row.map((piece, columnIndex) => {
-                const square = `${String.fromCharCode(97 + columnIndex)}${8 - rowIndex}`;
-                const isLight = (rowIndex + columnIndex) % 2 === 0;
-                const isSelected = selectedSquare === square;
-                const isTarget = legalTargets.includes(square);
-                const isLastMoveSquare = lastMove.includes(square);
-                return (
-                  <button
-                    key={square}
-                    type="button"
-                    className={`onboarding-square${isLight ? ' is-light' : ' is-dark'}${isSelected ? ' is-selected' : ''}${isTarget ? ' is-target' : ''}${isLastMoveSquare ? ' is-last-move' : ''}`}
-                    aria-label={[
-                      t('Square {square}', { square }),
-                      t(piece ? PIECE_NAMES[piece.color][piece.type] : 'Empty square'),
-                      ...(isSelected ? [t('Selected')] : []),
-                      ...(isTarget ? [t('Legal destination')] : []),
-                    ].join(', ')}
-                    aria-pressed={isSelected}
-                    disabled={moveComplete}
-                    onClick={() => handleSquareClick(square)}
-                  >
-                    {piece ? <span className={`onboarding-piece piece-${piece.color}`} aria-hidden="true">{PIECES[piece.color][piece.type]}</span> : null}
-                  </button>
-                );
-              }))}
+            <div className="onboarding-board-frame">
+              <div className="onboarding-board" role="group" aria-label={t('Interactive chessboard')}>
+                <ChessBoard
+                  position={boardFen || undefined}
+                  onSquareClick={handleSquareClick}
+                  canDragPiece={() => false}
+                  showAnimations={false}
+                  enableDrawing={false}
+                  squareRenderer={({ piece, square, children }) => {
+                    const color = piece?.pieceType?.[0]?.toLowerCase();
+                    const type = piece?.pieceType?.[1]?.toLowerCase();
+                    const pieceName = PIECE_NAMES[color]?.[type];
+                    const isSelected = selectedSquare === square;
+                    const isTarget = legalTargets.includes(square);
+                    const isLastMoveSquare = lastMove.includes(square);
+                    const className = [
+                      'onboarding-square',
+                      piece ? 'has-piece' : '',
+                      isSelected ? 'is-selected' : '',
+                      isTarget ? 'is-target' : '',
+                      isLastMoveSquare ? 'is-last-move' : '',
+                    ].filter(Boolean).join(' ');
+
+                    return (
+                      <div
+                        className={className}
+                        role="button"
+                        tabIndex={moveComplete ? -1 : 0}
+                        aria-label={[
+                          t('Square {square}', { square }),
+                          t(pieceName || 'Empty square'),
+                          ...(isSelected ? [t('Selected')] : []),
+                          ...(isTarget ? [t('Legal destination')] : []),
+                        ].join(', ')}
+                        aria-pressed={isSelected}
+                        aria-disabled={moveComplete || undefined}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Enter' && event.key !== ' ') return;
+                          event.preventDefault();
+                          event.stopPropagation();
+                          handleSquareClick(square);
+                        }}
+                        style={{ width: '100%', height: '100%' }}
+                      >
+                        {children}
+                      </div>
+                    );
+                  }}
+                />
+              </div>
             </div>
             <p className={`onboarding-move-message${moveComplete ? ' is-success' : ''}`} role="status" aria-live="polite">{t(moveMessage)}</p>
             {moveComplete ? (

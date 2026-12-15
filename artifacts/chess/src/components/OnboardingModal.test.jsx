@@ -128,6 +128,24 @@ describe('OnboardingModal', () => {
     expect(screen.getByRole('button', { name: 'Start with Pip' })).toBeTruthy();
   });
 
+  it('uses the shared green chessboard and its custom SVG pieces', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(document.querySelector('.chess-board-wrapper.theme-green')).toBeTruthy();
+    expect(document.querySelector('img[src="/custom-pieces/wP.svg"]')).toBeTruthy();
+  });
+
+  it('supports keyboard activation for tutorial squares', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    fireEvent.keyDown(squareButton('e2'), { key: 'Enter' });
+    fireEvent.keyDown(squareButton('e4'), { key: ' ' });
+
+    expect(screen.getByText('Nice move! You’ve made your first legal move.')).toBeTruthy();
+  });
+
   it('goes back a step', () => {
     renderModal();
 
