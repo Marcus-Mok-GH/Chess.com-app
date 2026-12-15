@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Login from './Login';
 import VerifyEmail from './VerifyEmail';
 import { useUser } from '../contexts/UserContext';
+import { POST_LOGIN_STORAGE_KEY } from '../utils/postLoginPath';
 
 // ── Module-level mocks ────────────────────────────────────────────────────────
 
@@ -84,6 +85,7 @@ describe('Login Page', () => {
 describe('VerifyEmail Page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
     useUser.mockReturnValue(makeDefaultUserMock({ isAwaitingVerification: true }));
   });
 
@@ -146,5 +148,36 @@ describe('VerifyEmail Page', () => {
     fireEvent.click(screen.getByRole('button', { name: /verify code/i }));
 
     await waitFor(() => expect(verifyEmailOtp).toHaveBeenCalledWith({ email: 'test@example.com', token: '123456' }));
+  });
+
+  it('keeps the saved destination while the player is still waiting for an OTP', () => {
+    window.sessionStorage.setItem(POST_LOGIN_STORAGE_KEY, '/puzzles');
+
+    render(
+      <MemoryRouter initialEntries={['/verify-email']}>
+        <Routes>
+          <Route path="/verify-email" element={<VerifyEmail />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(window.sessionStorage.getItem(POST_LOGIN_STORAGE_KEY)).toBe('/puzzles');
+  });
+
+  it('consumes the saved destination after verification completes', async () => {
+    window.sessionStorage.setItem(POST_LOGIN_STORAGE_KEY, '/puzzles');
+    useUser.mockReturnValue(makeDefaultUserMock({ isAwaitingVerification: false, isLoggedIn: true }));
+
+    render(
+      <MemoryRouter initialEntries={['/verify-email']}>
+        <Routes>
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/puzzles" element={<div data-testid="puzzle-destination" />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(window.sessionStorage.getItem(POST_LOGIN_STORAGE_KEY)).toBeNull());
+    expect(screen.getByTestId('puzzle-destination')).toBeTruthy();
   });
 });

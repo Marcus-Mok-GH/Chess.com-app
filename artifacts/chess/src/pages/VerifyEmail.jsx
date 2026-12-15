@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useUser } from '../contexts/UserContext';
 import './Login.css';
 import { useT } from '../i18n/I18nContext';
 import { tNow } from '../i18n/translate';
-import { consumePostLoginPath } from '../utils/postLoginPath';
+import { consumePostLoginPath, readPostLoginPath } from '../utils/postLoginPath';
 import BrandLogo from '../components/BrandLogo';
 
 const PENDING_OTP_KEY = 'chess_pending_otp';
@@ -23,9 +23,14 @@ export default function VerifyEmail() {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Read once on mount: the path a guest was blocked from, if any. Held in
-  // state because the sessionStorage entry is cleared on read.
-  const [postLoginPath] = useState(consumePostLoginPath);
+  // Keep the destination through OTP-page refreshes; consume it only when the
+  // authenticated session has finished the verification transition.
+  const [postLoginPath] = useState(readPostLoginPath);
+  useEffect(() => {
+    if (isLoggedIn && !isAwaitingVerification && !isSubmitting) {
+      consumePostLoginPath();
+    }
+  }, [isAwaitingVerification, isLoggedIn, isSubmitting]);
 
   // Guard: if not awaiting verification AND not mid-submit, redirect.
   // isSubmitting is checked as a safety net: verifyEmailOtp() clears
@@ -58,7 +63,7 @@ export default function VerifyEmail() {
       // Navigation is handled declaratively by the guard below.
       // verifyEmailOtp() sets isAwaitingVerification=false and user in the same
       // React state batch; once isSubmitting also becomes false (finally block),
-      // the guard fires: <Navigate to="/home" replace />.
+      // the guard fires with the saved post-login destination.
       // Calling navigate() here would race against those pending state updates.
     } finally {
       setIsSubmitting(false);

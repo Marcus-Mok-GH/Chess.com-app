@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom';
 
 // The Play page shells out to a game component and a few services; none of
 // them are needed to check that the chosen variant reaches the game.
@@ -97,6 +97,22 @@ describe('Play page chess960 setup', () => {
     expect(saved.result).toBe('in_progress');
     expect(screen.queryByRole('button', { name: /online/i })).toBeNull();
     expect(screen.getByTestId('game')).toBeTruthy();
+  });
+
+  it('uses the query-selected opponent when quick-start is added after Play mounts', async () => {
+    saveLocalGame.mockClear();
+    const router = createMemoryRouter([{ path: '/play', element: <Play /> }], {
+      initialEntries: ['/play'],
+    });
+    render(<RouterProvider router={router} />);
+
+    await act(async () => {
+      await router.navigate('/play?quick=1&bot=viktor');
+    });
+    await waitFor(() => expect(saveLocalGame).toHaveBeenCalled());
+
+    expect(saveLocalGame.mock.calls.at(-1)[0].botId).toBe('viktor');
+    expect(h.mounted.at(-1).initialSelectedBot.id).toBe('viktor');
   });
 
   it('explains the castling rule only when chess960 is selected', async () => {

@@ -123,6 +123,13 @@ export function botRequiresSubscription(bot) {
   return Boolean(bot?.requiresSubscription);
 }
 
+/** Resolve a quick-start link without allowing it to bypass premium access. */
+export function resolveQuickStartBot(requestedId) {
+  const requestedBot = BOTS.find((bot) => bot.id === requestedId);
+  if (requestedBot && !botRequiresSubscription(requestedBot)) return requestedBot;
+  return BOTS.find((bot) => bot.id === 'nelson') || BOTS[0];
+}
+
 /** Whether the current account may select / start a game against this bot. */
 export function canAccessBot(bot, hasSubscription = false) {
   if (!botRequiresSubscription(bot)) return true;

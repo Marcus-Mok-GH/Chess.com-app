@@ -1,5 +1,5 @@
 import { act, render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OnboardingModal from './OnboardingModal';
 import { isOnboardingActive, requestOnboardingTour, setOnboardingActive } from '../utils/onboardingBus';
@@ -19,6 +19,22 @@ function renderModal(path = '/home') {
   );
 }
 
+function squareButton(square) {
+  return screen.getByRole('button', { name: new RegExp(`^Square ${square},`) });
+}
+
+function LocationProbe() {
+  const location = useLocation();
+  return <output data-testid="current-location">{location.pathname}{location.search}</output>;
+}
+
+function finishTutorial() {
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(squareButton('e2'));
+  fireEvent.click(squareButton('e4'));
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+}
+
 describe('OnboardingModal', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -33,11 +49,13 @@ describe('OnboardingModal', () => {
     setOnboardingActive(false);
   });
 
-  it('shows the first step for a signed-in user who has not seen it', () => {
+  it('shows the personalized setup for a signed-in user who has not seen it', () => {
     renderModal();
 
-    expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(screen.getByText('Welcome to PlayChess')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Welcome to PlayChess' })).toBeTruthy();
+    expect(screen.getByText('Set up your first session')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'What would you like to do first?' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'How comfortable are you with chess?' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Skip' })).toBeTruthy();
   });
@@ -93,21 +111,21 @@ describe('OnboardingModal', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('advances through the steps and finishes on the last one', () => {
+  it('guides a legal first move and finishes with a personalized bot launch', () => {
     renderModal();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Play your way')).toBeTruthy();
+    expect(screen.getByText('Make your first move')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(true);
 
+    fireEvent.click(squareButton('e2'));
+    expect(squareButton('e4').className).toContain('is-target');
+    fireEvent.click(squareButton('e4'));
+    expect(screen.getByText('Nice move! You’ve made your first legal move.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Train and improve')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Meet your coach')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Join the community')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /let's play/i })).toBeTruthy();
+    expect(screen.getByText('You’re ready to play')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start with Pip' })).toBeTruthy();
   });
 
   it('goes back a step', () => {
@@ -116,7 +134,7 @@ describe('OnboardingModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
-    expect(screen.getByText('Welcome to PlayChess')).toBeTruthy();
+    expect(screen.getByText('Set up your first session')).toBeTruthy();
   });
 
   it('marks the tour as seen when skipped and stays hidden afterwards', () => {
@@ -125,7 +143,7 @@ describe('OnboardingModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(window.localStorage.getItem('playchess:onboarding-v1')).toBe('1');
+    expect(window.localStorage.getItem('playchess:onboarding-v2')).toBe('1');
 
     // A fresh mount in the same browser never shows it again.
     renderModal();
@@ -135,13 +153,66 @@ describe('OnboardingModal', () => {
   it('marks the tour as seen when completed', () => {
     renderModal();
 
-    for (let i = 0; i < 4; i += 1) {
-      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    }
-    fireEvent.click(screen.getByRole('button', { name: /let's play/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(squareButton('e2'));
+    fireEvent.click(squareButton('e4'));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start with Pip' }));
 
-    expect(window.localStorage.getItem('playchess:onboarding-v1')).toBe('1');
+    expect(window.localStorage.getItem('playchess:onboarding-v2')).toBe('1');
+    expect(JSON.parse(window.localStorage.getItem('playchess:onboarding-preferences-v1'))).toEqual({ goal: 'bot', experience: 'beginner' });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('uses the selected experience to choose the bot for the first game', () => {
+    render(
+      <MemoryRouter initialEntries={['/home']}>
+        <OnboardingModal />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced' }));
+    finishTutorial();
+    fireEvent.click(screen.getByRole('button', { name: 'Start with Viktor' }));
+
+    expect(screen.getByTestId('current-location').textContent).toBe('/play?quick=1&bot=viktor');
+    expect(JSON.parse(window.localStorage.getItem('playchess:onboarding-preferences-v1'))).toEqual({ goal: 'bot', experience: 'advanced' });
+  });
+
+  it.each([
+    ['Online', 'Find an online game', '/online'],
+    ['Puzzles', 'Open puzzles', '/puzzles'],
+  ])('takes a player who chooses %s directly to %s', (goalLabel, actionLabel, destination) => {
+    render(
+      <MemoryRouter initialEntries={['/home']}>
+        <OnboardingModal />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: goalLabel }));
+    finishTutorial();
+    fireEvent.click(screen.getByRole('button', { name: actionLabel }));
+
+    expect(screen.getByTestId('current-location').textContent).toBe(destination);
+  });
+
+  it('explains that guests need an account before opening puzzles', () => {
+    mockUseUser.mockReturnValue({ user: null, isLoading: false });
+    render(
+      <MemoryRouter initialEntries={['/home']}>
+        <OnboardingModal />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Puzzles' }));
+    finishTutorial();
+    expect(screen.getByText('Puzzles need a free account. You’ll return here after sign-in.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in to open puzzles' }));
+
+    expect(screen.getByTestId('current-location').textContent).toBe('/puzzles');
   });
 
   it('survives blocked localStorage without crashing', () => {
@@ -172,22 +243,17 @@ describe('OnboardingModal', () => {
     expect(isOnboardingActive()).toBe(false);
   });
 
-  it('swaps the step content as the tour advances and loads the chalk font once', () => {
+  it('updates the progress indicator as the setup advances without requesting external fonts', () => {
     renderModal();
 
-    expect(screen.getByText('Step 1 of 5')).toBeTruthy();
-    expect(screen.getByText('Welcome to PlayChess')).toBeTruthy();
-    // The handwriting font is fetched lazily, only when the tour appears.
-    expect(document.querySelector('link[data-onboarding-font]')).toBeTruthy();
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+    expect(screen.getByText('Set up your first session')).toBeTruthy();
+    expect(document.querySelector('link[data-onboarding-font]')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Step 2 of 5')).toBeTruthy();
-    expect(screen.getByText('Play your way')).toBeTruthy();
-    expect(document.querySelectorAll('link[data-onboarding-font]').length).toBe(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Step 3 of 5')).toBeTruthy();
-    expect(screen.getByText('Train and improve')).toBeTruthy();
+    expect(screen.getByText('Step 2 of 3')).toBeTruthy();
+    expect(screen.getByText('Make your first move')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Interactive chessboard' })).toBeTruthy();
   });
 
   it('focuses the dialog when it opens and restores focus on dismissal', () => {
@@ -236,13 +302,40 @@ describe('OnboardingModal', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Skip' }));
   });
 
+  it('announces piece identity, selection, and legal destination state', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(screen.getByRole('button', { name: 'Square e2, White pawn' })).toBeTruthy();
+    fireEvent.click(squareButton('e2'));
+    expect(screen.getByRole('button', { name: 'Square e2, White pawn, Selected' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Square e4, Empty square, Legal move destination' })).toBeTruthy();
+  });
+
+  it('excludes disabled Next from the focus trap while the tutorial move is pending', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    const skip = screen.getByRole('button', { name: 'Skip' });
+    const back = screen.getByRole('button', { name: 'Back' });
+    expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(true);
+
+    skip.focus();
+    fireEvent.keyDown(skip, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(back);
+
+    back.focus();
+    fireEvent.keyDown(back, { key: 'Tab' });
+    expect(document.activeElement).toBe(skip);
+  });
+
   it('dismisses on Escape and remembers the dismissal', () => {
     renderModal();
 
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(window.localStorage.getItem('playchess:onboarding-v1')).toBe('1');
+    expect(window.localStorage.getItem('playchess:onboarding-v2')).toBe('1');
   });
 
   it('stays dismissed across route changes when storage is blocked', () => {
@@ -280,7 +373,7 @@ describe('OnboardingModal', () => {
   });
 
   it('opens on demand for an admin replay, even when the tour was already seen', () => {
-    window.localStorage.setItem('playchess:onboarding-v1', '1');
+    window.localStorage.setItem('playchess:onboarding-v2', '1');
     renderModal();
     expect(screen.queryByRole('dialog')).toBeNull();
 
@@ -288,7 +381,7 @@ describe('OnboardingModal', () => {
       requestOnboardingTour();
     });
 
-    expect(screen.getByText('Step 1 of 5')).toBeTruthy();
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
 
     // Dismissing the replay hides it again.
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
@@ -297,7 +390,7 @@ describe('OnboardingModal', () => {
 
   it('lets a guest replay the tour from Settings, even after seeing it', () => {
     mockUseUser.mockReturnValue({ user: null, isLoading: false });
-    window.localStorage.setItem('playchess:onboarding-v1', '1');
+    window.localStorage.setItem('playchess:onboarding-v2', '1');
     renderModal();
     expect(screen.queryByRole('dialog')).toBeNull();
 
@@ -305,7 +398,7 @@ describe('OnboardingModal', () => {
       requestOnboardingTour();
     });
 
-    expect(screen.getByText('Step 1 of 5')).toBeTruthy();
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
     expect(screen.getByText(/playing as a guest/i)).toBeTruthy();
   });
 
@@ -320,7 +413,7 @@ describe('OnboardingModal', () => {
   });
 
   it('keeps a requested replay open across a later session refresh', () => {
-    window.localStorage.setItem('playchess:onboarding-v1', '1');
+    window.localStorage.setItem('playchess:onboarding-v2', '1');
     let session = { user: { username: 'tester', needsUsername: false }, isLoading: false };
     mockUseUser.mockImplementation(() => session);
 
