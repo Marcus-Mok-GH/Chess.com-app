@@ -815,7 +815,7 @@ export default function Settings() {
                 <Sparkles className="setting-icon" size={16} aria-hidden="true" />
                 <span>{t("Welcome tour")}</span>
               </div>
-              <span className="setting-desc">{t("Show the five-step intro again")}</span>
+              <span className="setting-desc">{t("Show the new-player setup and first-move tutorial again")}</span>
             </div>
             <button className="link-button" type="button" onClick={() => requestOnboardingTour()}>
               {t("Replay the welcome tour")}

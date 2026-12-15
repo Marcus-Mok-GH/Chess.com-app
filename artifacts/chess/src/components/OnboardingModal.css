@@ -1,423 +1,476 @@
-/* Hand-drawn "chalk on a board" styling for the first-visit tour. All
-   animations end in their fully-drawn/visible state so the global
-   prefers-reduced-motion rule (index.css) collapses them safely. */
-
+/* Sketchbook-inspired first-run setup: warm paper, ink outlines, and hand-marked accents. */
 .onboarding-overlay {
   position: fixed;
   inset: 0;
   z-index: 10000;
   display: flex;
-  /* Scrolls when the card is taller than the viewport (landscape phones).
-     The card's `margin: auto` centres it when it fits and top-aligns it when
-     it overflows, so nothing is clipped out of scroll reach. */
   overflow-y: auto;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(4px);
+  background: rgba(34, 30, 23, 0.76);
+  backdrop-filter: blur(5px) saturate(0.72);
+}
+
+@font-face {
+  font-family: 'Patrick Hand';
+  src: url('../assets/fonts/PatrickHand-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
 }
 
 .onboarding-modal {
+  --ink: #342a1d;
+  --ink-soft: #695b45;
+  --paper: #f3e8ce;
+  --paper-light: #fff8e9;
+  --leaf: #71894e;
+  --leaf-dark: #50653d;
+  --hand-font: "Patrick Hand", "Comic Sans MS", "Segoe Print", "Chalkboard SE", "Bradley Hand", cursive;
   position: relative;
-  width: 100%;
-  max-width: 420px;
+  width: min(100%, 640px);
   margin: auto;
-  padding: 3.2rem 2rem 2rem;
-  border: 2px solid var(--chesscom-border, #403d39);
-  /* Uneven radii read as a wobbly hand-drawn frame. */
-  border-radius: 225px 18px 255px 20px / 20px 255px 18px 225px;
-  background: var(--chesscom-card, #262421);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-  text-align: center;
-  animation: wobble-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  padding: 1.55rem clamp(1.2rem, 4vw, 2.25rem) 1.5rem;
+  border: 2px solid #685238;
+  border-radius: 22px 18px 25px 20px / 18px 25px 19px 24px;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(rgba(100, 76, 43, 0.09) 0.65px, transparent 0.85px),
+    linear-gradient(137deg, rgba(255, 255, 255, 0.36), transparent 46%, rgba(186, 153, 97, 0.06));
+  background-size: 7px 7px, 100% 100%;
+  color: var(--ink);
+  box-shadow: 5px 7px 0 rgba(36, 28, 17, 0.36), 0 26px 90px rgba(0, 0, 0, 0.44);
+  text-align: left;
+  animation: onboarding-enter 0.28s ease-out both;
+}
+
+.onboarding-modal::before {
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed rgba(104, 82, 56, 0.25);
+  border-radius: 16px 13px 18px 14px / 13px 18px 14px 17px;
+  content: '';
+  pointer-events: none;
+}
+
+.onboarding-modal :focus-visible {
+  outline: 3px dashed #638049;
+  outline-offset: 3px;
 }
 
 .onboarding-skip {
   position: absolute;
-  top: 0.75rem;
-  right: 1rem;
+  top: 1.25rem;
+  right: 1.45rem;
+  padding: 0.35rem 0.2rem;
   border: 0;
-  background: none;
-  color: var(--chesscom-text-dim, #bababa);
-  font-size: 0.85rem;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--hand-font);
+  font-size: 0.86rem;
   cursor: pointer;
+  transform: rotate(2deg);
 }
 
-.onboarding-skip:hover {
-  color: var(--chesscom-text, #fff);
-  text-decoration: underline;
+.onboarding-skip:hover { color: var(--ink); text-decoration: underline wavy; }
+
+.onboarding-header {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-right: 5rem;
+  margin-bottom: 1.2rem;
 }
 
-/* The peeking pawn mascot: its container sits above the modal edge and
-   clips the base, so only the head and eyes show while it bobs. */
-.onboarding-mascot {
-  position: absolute;
-  top: -47px;
-  right: 22px;
-  width: 76px;
-  height: 47px;
-  overflow: hidden;
-  pointer-events: none;
-  color: var(--chesscom-green, #81b64c);
-}
-
-.onboarding-mascot svg {
-  display: block;
-  animation: bob 2.6s ease-in-out infinite alternate;
-}
-
-.mascot-eye {
-  fill: currentColor;
-  stroke: none;
+.onboarding-brand-mark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 1.5px solid #8d7046;
+  border-radius: 11px 9px 12px 8px / 9px 12px 8px 11px;
+  background: #e6d5ad;
+  color: #59452b;
+  font-size: 1.35rem;
+  box-shadow: 2px 2px 0 rgba(104, 82, 56, 0.18);
+  transform: rotate(-3deg);
 }
 
 .onboarding-eyebrow {
-  margin: 0 0 0.4rem;
-  font-family: 'Caveat', 'Nunito', system-ui, sans-serif;
-  font-size: 1.05rem;
+  margin: 0;
+  color: #54472f;
+  font-family: var(--hand-font);
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--chesscom-green, #81b64c);
-  animation: fade-up 0.3s ease-out both;
+  white-space: nowrap;
 }
 
-.onboarding-doodle-wrap {
-  margin-bottom: 0.75rem;
+.onboarding-progress {
+  display: flex;
+  flex: 1;
+  gap: 0.35rem;
+  min-width: 36px;
+  margin-left: auto;
 }
 
-.onboarding-doodle {
-  /* The app's global svg rule makes these block-level, so centre explicitly. */
-  display: block;
-  margin: 0 auto;
-  width: 96px;
-  height: 96px;
-  color: var(--chesscom-green, #81b64c);
+.onboarding-progress-segment {
+  height: 5px;
+  flex: 1;
+  border-radius: 5px 3px 5px 4px;
+  background: rgba(86, 72, 49, 0.2);
+  transform: rotate(-0.8deg);
 }
+
+.onboarding-progress-segment:nth-child(2) { transform: rotate(0.7deg); }
+.onboarding-progress-segment:nth-child(3) { transform: rotate(-0.4deg); }
+.onboarding-progress-segment.is-active { background: #80985d; }
+
+.onboarding-stage { animation: onboarding-stage-in 0.24s ease-out both; }
 
 .onboarding-title {
-  margin: 0 0 0.15rem;
-  color: var(--chesscom-text, #fff);
-  font-family: 'Caveat', 'Nunito', system-ui, sans-serif;
-  font-size: 2.1rem;
-  font-weight: 700;
-  line-height: 1.1;
-  animation: fade-up 0.35s 0.08s ease-out both;
+  margin: 0 4rem 0.4rem 0;
+  color: #2f281e;
+  font-family: var(--hand-font);
+  font-size: clamp(1.55rem, 4vw, 2rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
 }
 
-.onboarding-underline {
+.onboarding-title::after {
   display: block;
-  width: 170px;
-  height: 13px;
-  margin: 0 auto 0.6rem;
-  color: var(--chesscom-green, #81b64c);
-  transform: rotate(-1.2deg);
+  width: 3rem;
+  margin-top: 0.28rem;
+  border-bottom: 2px wavy #b67e43;
+  content: '';
 }
 
 .onboarding-body {
-  margin: 0 0 1.1rem;
-  color: var(--chesscom-text-dim, #bababa);
+  max-width: 50ch;
+  margin: 0 0 1.2rem;
+  color: #655943;
   font-size: 0.95rem;
-  line-height: 1.5;
-  animation: fade-up 0.35s 0.16s ease-out both;
+  line-height: 1.55;
 }
 
-.onboarding-chips {
+.onboarding-fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+  border: 0;
+}
+
+.onboarding-fieldset legend {
+  padding: 0;
+  margin: 0 0 0.55rem;
+  color: #3d3324;
+  font-family: var(--hand-font);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.onboarding-choice-grid {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.onboarding-choice-grid--goals,
+.onboarding-choice-grid--levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.onboarding-choice-card,
+.onboarding-level-choice {
+  min-width: 0;
+  border: 1.5px solid #a49372;
+  border-radius: 13px 10px 15px 11px / 10px 15px 11px 13px;
+  background: rgba(255, 249, 236, 0.72);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.onboarding-choice-card { border-radius: 14px 11px 16px 12px / 11px 16px 12px 14px; }
+
+.onboarding-choice-card:hover,
+.onboarding-level-choice:hover {
+  border-color: #71894e;
+  box-shadow: 2px 3px 0 rgba(82, 99, 59, 0.18);
+  transform: translateY(-2px) rotate(-0.35deg);
+}
+
+.onboarding-choice-card.is-selected,
+.onboarding-level-choice.is-selected {
+  border: 2px solid #71894e;
+  background: #dfe8cd;
+  box-shadow: 2px 3px 0 rgba(82, 99, 59, 0.2);
+  transform: rotate(-0.45deg);
+}
+
+.onboarding-choice-card {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-  margin: 0 0 1.35rem;
+  min-height: 125px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.8rem 0.75rem;
 }
 
-.onboarding-chip {
-  padding: 0.14rem 0.7rem;
-  border: 1.5px dashed var(--chesscom-border, #403d39);
-  border-radius: 12px 5px 14px 6px / 6px 14px 5px 12px;
-  font-family: 'Caveat', 'Nunito', system-ui, sans-serif;
-  font-size: 1.08rem;
-  font-weight: 600;
-  color: var(--chesscom-text-dim, #bababa);
-  animation: fade-up 0.35s ease-out both;
-}
-
-.onboarding-chip:nth-child(1) { animation-delay: 0.26s; }
-.onboarding-chip:nth-child(2) { animation-delay: 0.34s; }
-.onboarding-chip:nth-child(3) { animation-delay: 0.42s; }
-.onboarding-chip:nth-child(4) { animation-delay: 0.5s; }
-
-.onboarding-progress {
-  display: block;
-  width: 140px;
-  height: 26px;
-  max-width: 100%;
-  margin: 0 auto 1.35rem;
+.onboarding-choice-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  margin-bottom: 0.35rem;
+  border: 1px dashed #9d885f;
+  border-radius: 9px 7px 10px 8px;
+  background: #eee1c3;
+  color: #617748;
+  font-size: 1.05rem;
   transform: rotate(-2deg);
 }
 
-.onboarding-progress-line {
-  fill: none;
-  stroke: var(--chesscom-border, #403d39);
-  stroke-width: 2.5;
-  /* Round dots along the line: hand-drawn dotted path. */
-  stroke-dasharray: 0.1 8;
-  stroke-linecap: round;
+.onboarding-choice-title {
+  margin-bottom: 0.22rem;
+  font-family: var(--hand-font);
+  font-size: 0.9rem;
+  font-weight: 750;
 }
+.onboarding-choice-description { color: #695d48; font-size: 0.75rem; line-height: 1.35; }
 
-.onboarding-progress-line.done {
-  stroke: rgba(129, 182, 76, 0.55);
-}
-
-.onboarding-progress-node {
-  fill: transparent;
-  stroke: var(--chesscom-border, #403d39);
-  stroke-width: 2.5;
-}
-
-.onboarding-progress-node.done {
-  stroke: rgba(129, 182, 76, 0.55);
-  fill: rgba(129, 182, 76, 0.2);
-}
-
-.onboarding-progress-node.current {
-  stroke: var(--chesscom-green, #81b64c);
-  fill: rgba(129, 182, 76, 0.35);
-}
-
-.onboarding-actions {
+.onboarding-level-choice {
   display: flex;
+  min-height: 72px;
+  flex-direction: column;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.25rem;
+  padding: 0.55rem 0.65rem;
+  font-family: var(--hand-font);
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
-/* Guests get one quiet line under the buttons: nothing is gated, but a
-   signed-in account is what keeps their progress. */
-.onboarding-guest-note {
-  margin: 0.9rem 0 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--chesscom-text-dim, #bababa);
+.onboarding-level-choice small {
+  color: #756850;
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 400;
+  line-height: 1.3;
 }
 
-.onboarding-btn {
-  padding: 0.65rem 1.5rem;
-  border-radius: 12px 5px 14px 6px / 6px 14px 5px 12px;
+.onboarding-local-note {
+  margin: 0.1rem 0 0;
+  color: #786b54;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.onboarding-stage--tutorial { text-align: center; }
+.onboarding-stage--tutorial .onboarding-title,
+.onboarding-stage--tutorial .onboarding-body,
+.onboarding-stage--ready .onboarding-title,
+.onboarding-stage--ready .onboarding-body { margin-right: auto; margin-left: auto; }
+.onboarding-stage--tutorial .onboarding-body { margin-bottom: 0.85rem; }
+.onboarding-stage--tutorial .onboarding-title::after,
+.onboarding-stage--ready .onboarding-title::after { margin-right: auto; margin-left: auto; }
+
+.onboarding-board {
+  display: grid;
+  width: min(100%, 360px);
+  aspect-ratio: 1;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  overflow: hidden;
+  margin: 0 auto;
+  border: 5px solid #59452d;
+  border-radius: 8px 11px 7px 10px / 10px 7px 11px 8px;
+  background: #59452d;
+  box-shadow: 3px 4px 0 rgba(75, 56, 32, 0.2), 0 7px 18px rgba(75, 56, 32, 0.12);
+  transform: rotate(-0.35deg);
+}
+
+.onboarding-square {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  padding: 0;
   border: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
   cursor: pointer;
 }
 
-.onboarding-btn--primary {
-  background: var(--chesscom-green, #81b64c);
-  color: #fff;
+.onboarding-square.is-light { background: #f3e2bf; }
+.onboarding-square.is-dark { background: #93a47a; }
+.onboarding-square.is-last-move.is-light { background: #e1d889; }
+.onboarding-square.is-last-move.is-dark { background: #b0bd72; }
+.onboarding-square.is-selected { background: #f5cc66; }
+.onboarding-square.is-target::after {
+  position: absolute;
+  width: 23%;
+  height: 23%;
+  border-radius: 50%;
+  background: rgba(62, 70, 45, 0.43);
+  content: '';
 }
-
-.onboarding-btn--primary:hover {
-  background: #90c65a;
-}
-
-/* The final call-to-action gets a gentle heartbeat so the exit is obvious. */
-.onboarding-btn--cta {
-  animation: cta-pulse 1.9s 0.8s ease-in-out infinite;
-}
-
-.onboarding-btn--ghost {
+.onboarding-square.is-target:has(.onboarding-piece)::after {
+  width: 84%;
+  height: 84%;
+  border: 3px solid rgba(62, 70, 45, 0.48);
   background: transparent;
-  border: 1.5px dashed var(--chesscom-border, #403d39);
-  color: var(--chesscom-text-dim, #bababa);
+}
+.onboarding-square:disabled { cursor: default; }
+
+.onboarding-piece {
+  position: relative;
+  z-index: 1;
+  font-family: "Arial Unicode MS", "DejaVu Sans", sans-serif;
+  font-size: clamp(1.45rem, 6vw, 2.6rem);
+  line-height: 1;
+  user-select: none;
+}
+.onboarding-piece.piece-w { color: #fff9eb; text-shadow: 1px 1px 0 #4f493e, -0.5px 0 0 #4f493e, 0 2px 2px rgba(36, 30, 21, 0.4); }
+.onboarding-piece.piece-b { color: #393126; text-shadow: 0.5px 1px 0 rgba(255, 250, 233, 0.6); }
+
+.onboarding-move-message {
+  min-height: 1.4em;
+  margin: 0.65rem 0 0;
+  color: #655943;
+  font-size: 0.85rem;
+}
+.onboarding-move-message.is-success { color: #526a3b; font-weight: 700; }
+
+.onboarding-reset-link {
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: #526a3b;
+  font: inherit;
+  font-family: var(--hand-font);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.onboarding-reset-link:hover { text-decoration: underline wavy; }
+
+.onboarding-stage--ready { text-align: center; }
+.onboarding-ready-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  margin: 0 auto 0.75rem;
+  border: 2px dashed #71894e;
+  border-radius: 47% 53% 51% 49% / 54% 46% 56% 44%;
+  background: #e1e9d2;
+  color: #526a3b;
+  font-size: 1.65rem;
+  font-weight: 700;
+  transform: rotate(-5deg);
+}
+.onboarding-stage--ready .onboarding-body { margin-bottom: 1rem; }
+.onboarding-stage--ready .onboarding-body strong { color: #3a4d2a; }
+
+.onboarding-recommendation {
+  display: flex;
+  max-width: 390px;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  margin: 0 auto 0.85rem;
+  border: 1.5px dashed #998461;
+  border-radius: 14px 11px 16px 12px;
+  background: rgba(255, 249, 236, 0.66);
+  text-align: left;
+  transform: rotate(-0.25deg);
+}
+.onboarding-recommendation-label { color: #76694f; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.onboarding-recommendation strong { color: #3b3021; font-family: var(--hand-font); font-size: 0.94rem; }
+.onboarding-recommendation p { margin: 0.15rem 0 0; color: #655943; font-size: 0.82rem; line-height: 1.45; }
+.onboarding-stage--ready .onboarding-local-note { text-align: center; }
+
+.onboarding-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
 }
 
-.onboarding-btn--ghost:hover {
-  color: var(--chesscom-text, #fff);
-  border-color: var(--chesscom-text-dim, #bababa);
+.onboarding-btn {
+  min-height: 44px;
+  padding: 0.65rem 1.2rem;
+  border-radius: 11px 9px 12px 10px / 9px 12px 10px 11px;
+  font: inherit;
+  font-family: var(--hand-font);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+.onboarding-btn--primary {
+  border: 2px solid #586c43;
+  background: #829b5e;
+  color: #fff9eb;
+  box-shadow: 2px 3px 0 #5c7046;
+}
+.onboarding-btn--primary:hover:not(:disabled) { transform: translateY(-2px) rotate(-0.7deg); background: #91a96b; box-shadow: 3px 5px 0 #5c7046; }
+.onboarding-btn--primary:active:not(:disabled) { transform: translateY(1px); box-shadow: 1px 1px 0 #5c7046; }
+.onboarding-btn--primary:disabled { border-color: #9b927d; background: #c5bda9; color: #776e5b; box-shadow: none; cursor: not-allowed; }
+.onboarding-btn--ghost { border: 1.5px dashed #8e7b5d; background: rgba(255, 249, 236, 0.5); color: #554832; }
+.onboarding-btn--ghost:hover { background: #eee1c3; }
+
+.onboarding-guest-note {
+  padding-top: 0.9rem;
+  margin: 0.85rem 0 0;
+  border-top: 1px dashed rgba(104, 82, 56, 0.32);
+  color: #786b54;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: center;
 }
 
-/* Chalk strokes: every drawn path uses pathLength="100", so a dash length
-   of 100 hides it and animating the offset to 0 draws it in. */
-.chalk {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: chalk-draw 0.7s ease-out forwards;
+@keyframes onboarding-enter {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes onboarding-stage-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.chalk-fill {
-  fill: rgba(129, 182, 76, 0.22);
-  fill-opacity: 0;
-  animation:
-    chalk-draw 0.7s ease-out forwards,
-    chalk-fill-in 0.5s 0.45s ease-out forwards;
+@media (max-width: 520px) {
+  .onboarding-overlay { align-items: flex-start; padding: 0.6rem; }
+  .onboarding-modal { margin: auto 0; padding: 1.15rem 1rem 1.1rem; border-radius: 19px 16px 21px 17px / 16px 21px 17px 19px; }
+  .onboarding-header { gap: 0.5rem; margin-bottom: 0.9rem; }
+  .onboarding-brand-mark { width: 30px; height: 30px; flex-basis: 30px; }
+  .onboarding-choice-grid { gap: 0.4rem; }
+  .onboarding-choice-card { min-height: 121px; padding: 0.65rem 0.55rem; }
+  .onboarding-choice-title { font-size: 0.81rem; }
+  .onboarding-choice-description { font-size: 0.69rem; }
+  .onboarding-level-choice { min-height: 68px; padding: 0.45rem; font-size: 0.73rem; }
+  .onboarding-level-choice small { font-size: 0.64rem; }
+  .onboarding-board { width: min(100%, 330px); }
+  .onboarding-actions { margin-top: 1rem; }
 }
 
-.chalk-1 { animation-delay: 0.05s; }
-.chalk-2 { animation-delay: 0.17s; }
-.chalk-3 { animation-delay: 0.29s; }
-.chalk-4 { animation-delay: 0.41s; }
-.chalk-5 { animation-delay: 0.53s; }
-.chalk-6 { animation-delay: 0.65s; }
-
-/* Sparkles pop once the main doodle has been drawn. */
-.pop-1,
-.pop-2 {
-  stroke-width: 3;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation:
-    chalk-draw 0.4s ease-out forwards,
-    pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+@media (max-width: 360px) {
+  .onboarding-overlay { padding: 0.35rem; }
+  .onboarding-modal { padding-right: 0.75rem; padding-left: 0.75rem; }
+  .onboarding-choice-card { min-height: 132px; padding-right: 0.4rem; padding-left: 0.4rem; }
+  .onboarding-level-choice { min-height: 76px; }
+  .onboarding-piece { font-size: 1.35rem; }
 }
 
-.pop-1 { animation-delay: 0.7s, 0.7s; }
-.pop-2 { animation-delay: 0.9s, 0.9s; }
-
-/* The mascot's chalk strokes draw immediately (no stagger needed). */
-.onboarding-mascot .chalk {
-  stroke-width: 4.5;
-  animation: chalk-draw 0.9s ease-out forwards;
+@media (max-height: 700px) {
+  .onboarding-overlay { align-items: flex-start; }
+  .onboarding-modal { margin-top: auto; margin-bottom: auto; padding-top: 1rem; padding-bottom: 1rem; }
+  .onboarding-header { margin-bottom: 0.75rem; }
+  .onboarding-choice-card { min-height: 108px; }
+  .onboarding-board { width: min(100%, 300px); }
+  .onboarding-actions { margin-top: 0.85rem; }
 }
 
-.onboarding-underline .chalk {
-  stroke-width: 3;
-  animation: chalk-draw 0.8s 0.4s ease-out forwards;
-}
-
-@keyframes chalk-draw {
-  to { stroke-dashoffset: 0; }
-}
-
-@keyframes chalk-fill-in {
-  to { fill-opacity: 1; }
-}
-
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.2) rotate(-30deg);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-}
-
-@keyframes wobble-in {
-  from {
-    opacity: 0;
-    transform: scale(0.92) rotate(-1.6deg);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.02) rotate(0.6deg);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-}
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes bob {
-  from { transform: translateY(0); }
-  to { transform: translateY(-3px); }
-}
-
-@keyframes cta-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.045); }
-}
-
-@media (max-height: 640px) {
-  /* Short or landscape viewports: compact layout so the controls stay in
-     reach, and the mascot goes since there is no room above the card. */
-  .onboarding-modal {
-    padding: 1.4rem 1.6rem 1.2rem;
-  }
-
-  .onboarding-mascot {
-    display: none;
-  }
-
-  .onboarding-eyebrow {
-    margin-bottom: 0.2rem;
-    font-size: 0.95rem;
-  }
-
-  .onboarding-doodle {
-    width: 56px;
-    height: 56px;
-  }
-
-  .onboarding-doodle-wrap {
-    margin-bottom: 0.4rem;
-  }
-
-  .onboarding-title {
-    font-size: 1.7rem;
-  }
-
-  .onboarding-underline {
-    margin-bottom: 0.4rem;
-  }
-
-  .onboarding-body {
-    margin-bottom: 0.75rem;
-    font-size: 0.9rem;
-  }
-
-  .onboarding-chips {
-    gap: 0.4rem;
-    margin-bottom: 0.8rem;
-  }
-
-  .onboarding-chip {
-    font-size: 1rem;
-  }
-
-  .onboarding-progress {
-    margin-bottom: 0.8rem;
-  }
-}
-
-@media (max-height: 420px) {
-  /* Landscape phones: no room for decoration — keep the text and controls. */
-  .onboarding-doodle-wrap,
-  .onboarding-underline,
-  .onboarding-chips {
-    display: none;
-  }
-}
-
-@media (max-width: 400px) {
-  .onboarding-modal {
-    padding: 2.8rem 1.4rem 1.6rem;
-  }
-
-  .onboarding-doodle {
-    width: 80px;
-    height: 80px;
-  }
-
-  .onboarding-mascot {
-    right: 12px;
-    width: 62px;
-    height: 40px;
-    top: -40px;
-  }
-
-  .onboarding-underline {
-    width: 140px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-modal,
+  .onboarding-stage { animation: none; }
+  .onboarding-choice-card,
+  .onboarding-level-choice,
+  .onboarding-btn { transition: none; }
 }

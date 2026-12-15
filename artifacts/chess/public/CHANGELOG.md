@@ -1,3 +1,9 @@
+[2026-12-15] - A guided, personalized first-run onboarding
+
+- Replaced the five-card product tour with a three-step path: choose a first destination and experience level, make a legal move on an interactive chessboard, then launch directly into bots, online play, or puzzles.
+- Bot starts use a suggested opponent matched to the selected level; choices are saved only in local storage and can be changed later.
+- Added keyboard-accessible choices, a move-gated tutorial step, reduced-motion support, a replay description in Settings, and localized copy in all six supported languages.
+
 [2026-12-13] - Advanced Stats: openings, tactics, strategy and endgames
 
 - A new **Advanced Stats** page (sidebar and the mobile More menu) grades four parts of your game the way chess.com's Advanced Stats does: Openings, Tactics, Strategy and Endgames.
