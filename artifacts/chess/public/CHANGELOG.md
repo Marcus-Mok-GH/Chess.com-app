@@ -4,6 +4,23 @@
 - Bot starts use a suggested opponent matched to the selected level; choices are saved only in local storage and can be changed later.
 - Added keyboard-accessible choices, a move-gated tutorial step, reduced-motion support, a replay description in Settings, and localized copy in all six supported languages.
 
+[2026-12-15] - Improve accessibility in the interactive onboarding tutorial
+
+- Screen-reader names on tutorial squares identify the piece or empty square and announce selected or legal-destination state, with labels translated into all six supported languages.
+- The onboarding focus trap now skips disabled controls, avoiding unavailable actions as keyboard focus boundaries.
+
+[2026-12-15] - Honor the selected bot in a quick-start link
+
+- Quick-start now resolves and applies the requested opponent when the game starts, even if Play was already mounted; premium or unknown bot IDs still fall back to Nelson.
+
+[2026-12-15] - Keep the intended destination through email verification
+
+- The saved route is now read without being removed while the OTP page is open, then consumed after the signed-in verification transition completes, so reloading the code page no longer loses the original destination.
+
+[2026-12-15] - Improve onboarding button contrast
+
+- The enabled primary action now uses darker normal and hover colors, keeping its light text above the 4.5:1 WCAG AA contrast threshold.
+
 [2026-12-13] - Advanced Stats: openings, tactics, strategy and endgames
 
 - A new **Advanced Stats** page (sidebar and the mobile More menu) grades four parts of your game the way chess.com's Advanced Stats does: Openings, Tactics, Strategy and Endgames.

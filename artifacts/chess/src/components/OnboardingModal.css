@@ -406,11 +406,11 @@
 }
 .onboarding-btn--primary {
   border: 2px solid #586c43;
-  background: #829b5e;
+  background: #4d6635;
   color: #fff9eb;
   box-shadow: 2px 3px 0 #5c7046;
 }
-.onboarding-btn--primary:hover:not(:disabled) { transform: translateY(-2px) rotate(-0.7deg); background: #91a96b; box-shadow: 3px 5px 0 #5c7046; }
+.onboarding-btn--primary:hover:not(:disabled) { transform: translateY(-2px) rotate(-0.7deg); background: #40552d; box-shadow: 3px 5px 0 #5c7046; }
 .onboarding-btn--primary:active:not(:disabled) { transform: translateY(1px); box-shadow: 1px 1px 0 #5c7046; }
 .onboarding-btn--primary:disabled { border-color: #9b927d; background: #c5bda9; color: #776e5b; box-shadow: none; cursor: not-allowed; }
 .onboarding-btn--ghost { border: 1.5px dashed #8e7b5d; background: rgba(255, 249, 236, 0.5); color: #554832; }

@@ -55,6 +55,21 @@ const onboarding = {
   "Show the new-player setup and first-move tutorial again": "Show the new-player setup and first-move tutorial again",
   "Puzzles need a free account. You’ll return here after sign-in.": "Puzzles need a free account. You’ll return here after sign-in.",
   "Sign in to open puzzles": "Sign in to open puzzles",
+  "Empty square": "Empty square",
+  "Legal destination": "Legal move destination",
+  "Selected": "Selected",
+  "White pawn": "White pawn",
+  "White knight": "White knight",
+  "White bishop": "White bishop",
+  "White rook": "White rook",
+  "White queen": "White queen",
+  "White king": "White king",
+  "Black pawn": "Black pawn",
+  "Black knight": "Black knight",
+  "Black bishop": "Black bishop",
+  "Black rook": "Black rook",
+  "Black queen": "Black queen",
+  "Black king": "Black king",
 };
 
 export default onboarding;

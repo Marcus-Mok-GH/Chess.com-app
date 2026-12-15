@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   rememberPostLoginPath,
+  readPostLoginPath,
   consumePostLoginPath,
   POST_LOGIN_STORAGE_KEY,
 } from './postLoginPath';
@@ -12,6 +13,8 @@ describe('postLoginPath', () => {
 
   it('remembers a relative path and consumes it once', () => {
     rememberPostLoginPath('/friends');
+    expect(window.sessionStorage.getItem(POST_LOGIN_STORAGE_KEY)).toBe('/friends');
+    expect(readPostLoginPath()).toBe('/friends');
     expect(window.sessionStorage.getItem(POST_LOGIN_STORAGE_KEY)).toBe('/friends');
     expect(consumePostLoginPath()).toBe('/friends');
     expect(consumePostLoginPath()).toBe('/home');

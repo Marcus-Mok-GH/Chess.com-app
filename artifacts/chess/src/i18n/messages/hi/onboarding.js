@@ -54,6 +54,21 @@ const onboarding = {
   "Show the new-player setup and first-move tutorial again": "नए खिलाड़ी की सेटअप प्रक्रिया और पहली चाल का ट्यूटोरियल फिर दिखाएँ",
   "Puzzles need a free account. You’ll return here after sign-in.": "पहेलियों के लिए मुफ़्त खाता चाहिए। साइन इन करने के बाद आप यहाँ लौटेंगे।",
   "Sign in to open puzzles": "पहेलियाँ खोलने के लिए साइन इन करें",
+  "Empty square": "खाली खाना",
+  "Legal destination": "वैध चाल का गंतव्य",
+  "Selected": "चयनित",
+  "White pawn": "सफेद प्यादा",
+  "White knight": "सफेद घोड़ा",
+  "White bishop": "सफेद ऊँट",
+  "White rook": "सफेद हाथी",
+  "White queen": "सफेद रानी",
+  "White king": "सफेद राजा",
+  "Black pawn": "काला प्यादा",
+  "Black knight": "काला घोड़ा",
+  "Black bishop": "काला ऊँट",
+  "Black rook": "काला हाथी",
+  "Black queen": "काली रानी",
+  "Black king": "काला राजा",
 };
 
 export default onboarding;

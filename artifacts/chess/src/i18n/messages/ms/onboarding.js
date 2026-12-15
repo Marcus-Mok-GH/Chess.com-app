@@ -54,6 +54,21 @@ const onboarding = {
   "Show the new-player setup and first-move tutorial again": "Tunjukkan semula persediaan pemain baharu dan tutorial langkah pertama",
   "Puzzles need a free account. You’ll return here after sign-in.": "Teka-teki memerlukan akaun percuma. Anda akan kembali ke sini selepas log masuk.",
   "Sign in to open puzzles": "Log masuk untuk membuka teka-teki",
+  "Empty square": "Petak kosong",
+  "Legal destination": "Destinasi langkah yang sah",
+  "Selected": "Dipilih",
+  "White pawn": "Bidak putih",
+  "White knight": "Kuda putih",
+  "White bishop": "Gajah putih",
+  "White rook": "Benteng putih",
+  "White queen": "Ratu putih",
+  "White king": "Raja putih",
+  "Black pawn": "Bidak hitam",
+  "Black knight": "Kuda hitam",
+  "Black bishop": "Gajah hitam",
+  "Black rook": "Benteng hitam",
+  "Black queen": "Ratu hitam",
+  "Black king": "Raja hitam",
 };
 
 export default onboarding;

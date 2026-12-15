@@ -19,6 +19,10 @@ function renderModal(path = '/home') {
   );
 }
 
+function squareButton(square) {
+  return screen.getByRole('button', { name: new RegExp(`^Square ${square},`) });
+}
+
 function LocationProbe() {
   const location = useLocation();
   return <output data-testid="current-location">{location.pathname}{location.search}</output>;
@@ -26,8 +30,8 @@ function LocationProbe() {
 
 function finishTutorial() {
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Square e2' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Square e4' }));
+  fireEvent.click(squareButton('e2'));
+  fireEvent.click(squareButton('e4'));
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 }
 
@@ -114,9 +118,9 @@ describe('OnboardingModal', () => {
     expect(screen.getByText('Make your first move')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Square e2' }));
-    expect(screen.getByRole('button', { name: 'Square e4' }).className).toContain('is-target');
-    fireEvent.click(screen.getByRole('button', { name: 'Square e4' }));
+    fireEvent.click(squareButton('e2'));
+    expect(squareButton('e4').className).toContain('is-target');
+    fireEvent.click(squareButton('e4'));
     expect(screen.getByText('Nice move! You’ve made your first legal move.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -150,8 +154,8 @@ describe('OnboardingModal', () => {
     renderModal();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Square e2' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Square e4' }));
+    fireEvent.click(squareButton('e2'));
+    fireEvent.click(squareButton('e4'));
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Start with Pip' }));
 
@@ -296,6 +300,33 @@ describe('OnboardingModal', () => {
     // Tab from the last control wraps back to the first.
     fireEvent.keyDown(dialog, { key: 'Tab' });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Skip' }));
+  });
+
+  it('announces piece identity, selection, and legal destination state', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(screen.getByRole('button', { name: 'Square e2, White pawn' })).toBeTruthy();
+    fireEvent.click(squareButton('e2'));
+    expect(screen.getByRole('button', { name: 'Square e2, White pawn, Selected' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Square e4, Empty square, Legal move destination' })).toBeTruthy();
+  });
+
+  it('excludes disabled Next from the focus trap while the tutorial move is pending', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    const skip = screen.getByRole('button', { name: 'Skip' });
+    const back = screen.getByRole('button', { name: 'Back' });
+    expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(true);
+
+    skip.focus();
+    fireEvent.keyDown(skip, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(back);
+
+    back.focus();
+    fireEvent.keyDown(back, { key: 'Tab' });
+    expect(document.activeElement).toBe(skip);
   });
 
   it('dismisses on Escape and remembers the dismissal', () => {

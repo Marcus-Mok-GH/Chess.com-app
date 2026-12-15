@@ -26,18 +26,31 @@ export function rememberPostLoginPath(path) {
 }
 
 /**
- * Read and clear the remembered destination. Call once, after sign-in completes.
+ * Read the remembered destination without clearing it, for pages that can be
+ * refreshed before sign-in completes.
  * @returns {string} A safe in-app path, or '/home' when nothing was stored.
  */
-export function consumePostLoginPath() {
+export function readPostLoginPath() {
   if (typeof window === 'undefined') return '/home'
   try {
     const stored = window.sessionStorage.getItem(POST_LOGIN_KEY)
-    window.sessionStorage.removeItem(POST_LOGIN_KEY)
     return isSafePath(stored) ? stored : '/home'
   } catch {
     return '/home'
   }
+}
+
+/** Read and clear the remembered destination after sign-in completes. */
+export function consumePostLoginPath() {
+  const destination = readPostLoginPath()
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.removeItem(POST_LOGIN_KEY)
+    } catch {
+      /* storage blocked — navigation can still use the value read above */
+    }
+  }
+  return destination
 }
 
 export const POST_LOGIN_STORAGE_KEY = POST_LOGIN_KEY

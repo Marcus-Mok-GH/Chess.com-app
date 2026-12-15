@@ -54,6 +54,21 @@ const onboarding = {
   "Show the new-player setup and first-move tutorial again": "புதிய வீரர் அமைப்பையும் முதல் நகர்வு பயிற்சியையும் மீண்டும் காட்டவும்",
   "Puzzles need a free account. You’ll return here after sign-in.": "புதிர்களுக்கு இலவசக் கணக்கு தேவை. உள்நுழைந்த பிறகு மீண்டும் இங்கே வருவீர்கள்.",
   "Sign in to open puzzles": "புதிர்களைத் திறக்க உள்நுழையவும்",
+  "Empty square": "காலியான கட்டம்",
+  "Legal destination": "சட்டபூர்வமான நகர்வின் இலக்கு",
+  "Selected": "தேர்ந்தெடுக்கப்பட்டது",
+  "White pawn": "வெள்ளை சிப்பாய்",
+  "White knight": "வெள்ளை குதிரை",
+  "White bishop": "வெள்ளை யானை",
+  "White rook": "வெள்ளை கோட்டை",
+  "White queen": "வெள்ளை ராணி",
+  "White king": "வெள்ளை ராஜா",
+  "Black pawn": "கருப்பு சிப்பாய்",
+  "Black knight": "கருப்பு குதிரை",
+  "Black bishop": "கருப்பு யானை",
+  "Black rook": "கருப்பு கோட்டை",
+  "Black queen": "கருப்பு ராணி",
+  "Black king": "கருப்பு ராஜா",
 };
 
 export default onboarding;

@@ -8,7 +8,7 @@ import { useT } from '../i18n/I18nContext';
 import GameBottomBar from '../components/GameBottomBar';
 import PlayModeSelect from '../components/PlayModeSelect';
 import PlaySetup from '../components/PlaySetup';
-import { BOTS, botFromStoredName, botRequiresSubscription, canAccessBot, createCustomBot } from '../engine/bots/bots';
+import { BOTS, botFromStoredName, canAccessBot, createCustomBot, resolveQuickStartBot } from '../engine/bots/bots';
 import { getSubscription } from '../engine/coach/coachAI';
 import { generateGameId } from '../engine/game/gameId';
 import { VARIANT_STANDARD, VARIANT_CHESS960 } from '../engine/game/gameFactory';
@@ -123,14 +123,9 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
   const [customElo, setCustomElo] = useState(mergedSetup?.customElo ?? 1000);
   const [selectedBot, setSelectedBot] = useState(() => {
     if (mergedSetup?.selectedBot) return mergedSetup.selectedBot;
-    // The landing page's bot cards link here with ?quick=1&bot=<id> and expect
-    // that opponent. Premium bots stay behind the paywall: a hand-typed id must
-    // not unlock them, so those links fall back to the default opponent.
-    const requestedId = searchParams.get('bot');
-    const requestedBot = requestedId ? BOTS.find((b) => b.id === requestedId) : null;
-    const quickBotLink =
-      !initialGameId && searchParams.get('quick') === '1' && requestedBot;
-    if (quickBotLink && !botRequiresSubscription(requestedBot)) return requestedBot;
+    if (!initialGameId && searchParams.get('quick') === '1') {
+      return resolveQuickStartBot(searchParams.get('bot'));
+    }
     return BOTS.find((b) => b.id === 'nelson') || BOTS[0];
   });
   const [activeGameId, setActiveGameId] = useState(effectiveGameId);
@@ -141,6 +136,7 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
   // opponent. The full setup stays one tap away (New in the game bar, and the
   // Play tab).
   const quickStart = !initialGameId && searchParams.get('quick') === '1';
+  const quickStartBot = resolveQuickStartBot(searchParams.get('bot'));
   // Optional starting position passed by the landing board: the visitor's first
   // move, so the bot game continues from that position instead of a fresh one.
   const fenParam = searchParams.get('fen');
@@ -162,12 +158,14 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
     if (!quickStart || quickStartedRef.current) return;
     // The ref keeps the start idempotent against re-renders and StrictMode.
     quickStartedRef.current = true;
-    startGame(generateGameId(), true, quickStartFen).finally(() => setQuickStarting(false));
+    setSelectedBot(quickStartBot);
+    startGame(generateGameId(), true, quickStartFen, quickStartBot).finally(() => setQuickStarting(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quickStart]);
+  }, [quickStart, quickStartBot, quickStartFen]);
 
-  async function startGame(startGameId, replace = false, overrideStartFen = null) {
+  async function startGame(startGameId, replace = false, overrideStartFen = null, overrideSelectedBot = null) {
     const gameId = startGameId;
+    const botForGame = overrideSelectedBot || selectedBot;
     // 'random' resolves to a concrete color at start (rerolled on every New Game)
     const resolvedColor = resolvePlayerColor(playerColor);
     // A chess960 game draws one of the 960 starting positions now; the game
@@ -189,8 +187,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
         moveHistory: [],
         playerColor: resolvedColor,
         boardOrientation: resolvedColor === 'w' ? 'white' : 'black',
-        botId: selectedBot.id,
-        botName: selectedBot.id === 'custom' ? `Custom Bot (${customElo})` : selectedBot.name,
+        botId: botForGame.id,
+        botName: botForGame.id === 'custom' ? `Custom Bot (${customElo})` : botForGame.name,
         customElo,
         result: 'in_progress',
       });
@@ -198,7 +196,7 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
       navigate(`/game/${gameId}?mode=local`, {
         replace,
         state: {
-          selectedBot,
+          selectedBot: botForGame,
           customElo,
           playerColor: resolvedColor,
           variant,
@@ -216,8 +214,8 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
     }
 
 
-    const botName = selectedBot.id === 'custom' ? `Custom Bot (${customElo})` : selectedBot.name;
-    const botElo = selectedBot.id === 'custom' ? customElo : selectedBot.rating;
+    const botName = botForGame.id === 'custom' ? `Custom Bot (${customElo})` : botForGame.name;
+    const botElo = botForGame.id === 'custom' ? customElo : botForGame.rating;
 
     saveLocalGame({
       gameId,
@@ -227,7 +225,7 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
       moveHistory: [],
       playerColor: resolvedColor,
       boardOrientation: resolvedColor === 'w' ? 'white' : 'black',
-      botId: selectedBot.id,
+      botId: botForGame.id,
       botName,
       customElo,
       result: 'in_progress',
@@ -253,7 +251,7 @@ export default function Play({ initialGameId = null, initialSetup = null }) {
     navigate(`/game/${gameId}?mode=local`, {
       replace,
       state: {
-        selectedBot,
+        selectedBot: botForGame,
         customElo,
         playerColor: resolvedColor,
         variant,

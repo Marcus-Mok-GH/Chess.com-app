@@ -29,6 +29,11 @@ const PIECES = {
   b: { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' },
 };
 
+const PIECE_NAMES = {
+  w: { p: 'White pawn', n: 'White knight', b: 'White bishop', r: 'White rook', q: 'White queen', k: 'White king' },
+  b: { p: 'Black pawn', n: 'Black knight', b: 'Black bishop', r: 'Black rook', q: 'Black queen', k: 'Black king' },
+};
+
 function isBlockedPath(pathname, search = '') {
   const path = pathname || '';
   if (/^\/(login|signup|verify-email|terms|privacy)(\/|$)/.test(path)) return true;
@@ -225,7 +230,9 @@ export default function OnboardingModal() {
     if (event.key !== 'Tab') return;
 
     const dialog = dialogRef.current;
-    const focusables = dialog ? [...dialog.querySelectorAll(FOCUSABLE_SELECTOR)] : [];
+    const focusables = dialog
+      ? [...dialog.querySelectorAll(FOCUSABLE_SELECTOR)].filter((element) => !element.disabled)
+      : [];
     if (!focusables.length) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
@@ -338,7 +345,12 @@ export default function OnboardingModal() {
                     key={square}
                     type="button"
                     className={`onboarding-square${isLight ? ' is-light' : ' is-dark'}${isSelected ? ' is-selected' : ''}${isTarget ? ' is-target' : ''}${isLastMoveSquare ? ' is-last-move' : ''}`}
-                    aria-label={t('Square {square}', { square })}
+                    aria-label={[
+                      t('Square {square}', { square }),
+                      t(piece ? PIECE_NAMES[piece.color][piece.type] : 'Empty square'),
+                      ...(isSelected ? [t('Selected')] : []),
+                      ...(isTarget ? [t('Legal destination')] : []),
+                    ].join(', ')}
                     aria-pressed={isSelected}
                     disabled={moveComplete}
                     onClick={() => handleSquareClick(square)}

@@ -54,6 +54,21 @@ const onboarding = {
   "Show the new-player setup and first-move tutorial again": "重看新手设置和第一步棋教程",
   "Puzzles need a free account. You’ll return here after sign-in.": "解谜需要免费账号。登录后会返回这里。",
   "Sign in to open puzzles": "登录后进入谜题",
+  "Empty square": "空格",
+  "Legal destination": "合法着法目标格",
+  "Selected": "已选中",
+  "White pawn": "白方兵",
+  "White knight": "白方马",
+  "White bishop": "白方象",
+  "White rook": "白方车",
+  "White queen": "白方后",
+  "White king": "白方王",
+  "Black pawn": "黑方兵",
+  "Black knight": "黑方马",
+  "Black bishop": "黑方象",
+  "Black rook": "黑方车",
+  "Black queen": "黑方后",
+  "Black king": "黑方王",
 };
 
 export default onboarding;
