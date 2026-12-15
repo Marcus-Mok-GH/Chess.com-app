@@ -83,6 +83,21 @@ describe('analyzeGamePositions', () => {
     await expect(analyzeGamePositions(fens)).rejects.toThrow('Time budget exhausted');
   });
 
+  it('keeps successful positions when partial analysis is enabled', async () => {
+    const fens = ['a', 'b'];
+    mockApi.getEngineEvaluations.mockResolvedValue({
+      results: [
+        result('a', 30),
+        { fen: 'b', gameOver: false, scoreCp: null, bestMove: null, bestSan: null, error: 'Time budget exhausted' },
+      ],
+    });
+
+    const { scores, bestMoves } = await analyzeGamePositions(fens, { allowPartial: true });
+    expect(scores).toEqual([30, null]);
+    expect(bestMoves[0]).toEqual({ bestMove: 'e2e4', bestSan: 'e4' });
+    expect(bestMoves[1]).toBe(null);
+  });
+
   it('retries 429 responses with backoff and succeeds', async () => {
     const fens = ['a', 'b'];
     const busy = new Error('Engine is busy');

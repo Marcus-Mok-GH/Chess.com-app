@@ -161,6 +161,13 @@ export default function AdvancedStats() {
     if (positions.sans.length === 0) return null;
     const [engine, bookFlags] = await Promise.all([
       analyzeGamePositions(positions.fens, {
+        // Keep each serverless request well inside the engine time budget.
+        // A partial batch is still useful: opening/book moves and the other
+        // successfully scored plies can contribute to the aggregate stats.
+        chunkSize: 4,
+        parallel: 1,
+        movetimeMs: 100,
+        allowPartial: true,
         chess960: record.variant === 'chess960',
         onProgress: onEngineProgress,
       }),

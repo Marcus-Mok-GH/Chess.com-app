@@ -19,7 +19,15 @@ import api from './api';
  * @returns {Promise<{ scores: Array<number|null>, bestMoves: Array<{bestMove: string|null, bestSan: string|null}> }>}
  */
 export async function analyzeGamePositions(fens, options = {}) {
-  const { chunkSize = 8, parallel = 2, chess960 = false, onResults, onProgress } = options;
+  const {
+    chunkSize = 8,
+    parallel = 2,
+    movetimeMs,
+    chess960 = false,
+    allowPartial = false,
+    onResults,
+    onProgress,
+  } = options;
   const scores = new Array(fens.length).fill(null);
   const bestMoves = new Array(fens.length).fill(null);
   const chunks = [];
@@ -48,14 +56,17 @@ export async function analyzeGamePositions(fens, options = {}) {
   const runChunk = async (chunk) => {
     let completed = false;
     try {
-      const data = await fetchWithRetry({ fens: chunk.fens, chess960 });
+      const data = await fetchWithRetry({ fens: chunk.fens, movetimeMs, chess960 });
       // A 200 response can still carry per-position errors (e.g. engine
-      // failure or an exhausted time budget); treat those as a failed chunk.
+      // failure or an exhausted time budget). Game Review treats these as a
+      // failed chunk, while callers such as Advanced Stats can opt into
+      // retaining the positions that did succeed.
       const failedResult = (data.results || []).find((result) => result.error);
-      if (failedResult) throw new Error(failedResult.error);
+      if (failedResult && !allowPartial) throw new Error(failedResult.error);
       const indexed = [];
       (data.results || []).forEach((result, offset) => {
         const index = chunk.startIndex + offset;
+        if (result.error) return;
         // Game-over positions keep their known score (mated = -100000,
         // draw = 0) so the final move still gets classified; older backends
         // that send null there fall back to null too.
