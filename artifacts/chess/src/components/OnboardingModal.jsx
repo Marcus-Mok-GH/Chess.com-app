@@ -333,7 +333,7 @@ export default function OnboardingModal() {
                   position={boardFen || undefined}
                   onSquareClick={handleSquareClick}
                   canDragPiece={() => false}
-                  showAnimations={false}
+                  showAnimations
                   enableDrawing={false}
                   squareRenderer={({ piece, square, children }) => {
                     const color = piece?.pieceType?.[0]?.toLowerCase();

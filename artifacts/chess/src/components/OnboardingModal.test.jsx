@@ -1,10 +1,28 @@
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OnboardingModal from './OnboardingModal';
 import { isOnboardingActive, requestOnboardingTour, setOnboardingActive } from '../utils/onboardingBus';
 
 const mockUseUser = vi.fn();
+const nativeGetBoundingClientRect = HTMLElement.prototype.getBoundingClientRect;
+
+function mockChessboardSquareMeasurements() {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function getBoundingClientRect() {
+    if (!this.hasAttribute('data-square')) return nativeGetBoundingClientRect.call(this);
+    return {
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 48,
+      bottom: 48,
+      width: 48,
+      height: 48,
+      toJSON: () => ({}),
+    };
+  });
+}
 
 vi.mock('../contexts/UserContext', () => ({
   UserProvider: ({ children }) => children,
@@ -38,6 +56,7 @@ function finishTutorial() {
 describe('OnboardingModal', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    mockChessboardSquareMeasurements();
     mockUseUser.mockReturnValue({
       user: { username: 'tester', needsUsername: false },
       isLoading: false,
@@ -144,6 +163,18 @@ describe('OnboardingModal', () => {
     fireEvent.keyDown(squareButton('e4'), { key: ' ' });
 
     expect(screen.getByText('Nice move! You’ve made your first legal move.')).toBeTruthy();
+  });
+
+  it('animates a tutorial move with the shared board transition', async () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(squareButton('e2'));
+    fireEvent.click(squareButton('e4'));
+
+    await waitFor(() => {
+      const movingPawn = document.getElementById('chessboard-piece-wP-e2');
+      expect(movingPawn?.style.transition).toContain('300ms');
+    });
   });
 
   it('goes back a step', () => {

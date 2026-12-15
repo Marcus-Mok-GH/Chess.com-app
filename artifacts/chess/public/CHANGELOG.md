@@ -2,7 +2,7 @@
 
 - Replaced the tutorial's hand-built Unicode board and separate beige/olive colors with the shared ChessBoard, default green square palette, and SVG pieces used in regular matches.
 - Kept legal-move highlighting and the tutorial's localized screen-reader labels, click controls, and keyboard activation.
-- Disabled piece-transition animations in this guided board so tutorial moves update without unnecessary movement effects.
+- Enabled the shared board's standard piece-transition animation for moves in the guided tutorial.
 
 [2026-12-15] - A guided, personalized first-run onboarding
 
