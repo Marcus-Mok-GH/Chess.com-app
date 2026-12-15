@@ -16,7 +16,7 @@ import api from './api';
  * @param {boolean} [options.chess960=false] - The positions are from a chess960 game.
  * @param {(indexed: Array<{index: number, scoreCp: number|null, gameOver: boolean, bestMove: string|null, bestSan: string|null}>) => void} [options.onResults]
  * @param {(done: number, total: number) => void} [options.onProgress]
- * @returns {Promise<{ scores: Array<number|null>, bestMoves: Array<{bestMove: string|null, bestSan: string|null}> }>}
+ * @returns {Promise<{ scores: Array<number|null>, bestMoves: Array<{bestMove: string|null, bestSan: string|null}>, complete: boolean }>}
  */
 export async function analyzeGamePositions(fens, options = {}) {
   const {
@@ -37,6 +37,7 @@ export async function analyzeGamePositions(fens, options = {}) {
 
   let done = 0;
   let failed = null;
+  let complete = true;
 
   // The server returns 429 when the engine concurrency limit is reached;
   // that is transient, so retry it with backoff. Other statuses (e.g. 503
@@ -62,6 +63,7 @@ export async function analyzeGamePositions(fens, options = {}) {
       // failed chunk, while callers such as Advanced Stats can opt into
       // retaining the positions that did succeed.
       const failedResult = (data.results || []).find((result) => result.error);
+      if ((data.results || []).length !== chunk.fens.length || failedResult) complete = false;
       if (failedResult && !allowPartial) throw new Error(failedResult.error);
       const indexed = [];
       (data.results || []).forEach((result, offset) => {
@@ -108,5 +110,5 @@ export async function analyzeGamePositions(fens, options = {}) {
     throw error;
   }
 
-  return { scores, bestMoves };
+  return { scores, bestMoves, complete };
 }

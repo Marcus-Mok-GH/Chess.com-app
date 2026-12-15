@@ -148,7 +148,7 @@ export default function AdvancedStats() {
   const pendingGames = useMemo(() => (
     games
       .slice(0, MAX_GAMES)
-      .filter((game) => !cache.games[game.game_code])
+      .filter((game) => !cache.games[game.game_code] || cache.games[game.game_code].complete === false)
   ), [games, cache]);
 
   const analyzeGame = useCallback(async (gameCode, onEngineProgress) => {
@@ -179,7 +179,10 @@ export default function AdvancedStats() {
       bestMoves: engine.bestMoves,
       bookFlags,
     });
-    return plies.filter((ply) => ply.cls != null || ply.accuracy != null);
+    return {
+      plies: plies.filter((ply) => ply.cls != null || ply.accuracy != null),
+      complete: engine.complete !== false,
+    };
   }, []);
 
   const runAnalysis = useCallback(async () => {
@@ -194,13 +197,21 @@ export default function AdvancedStats() {
       const game = pendingGames[index];
       setProgress({ done: index, total: pendingGames.length, game: game.game_code });
       try {
-        const plies = await analyzeGame(game.game_code, () => {});
+        const result = await analyzeGame(game.game_code, () => {});
         if (cancelledRef.current) break;
-        if (plies && plies.length > 0) {
+        if (!result?.plies?.length) {
+          setAnalysisError('Analysis produced no usable results. You can try again.');
+          break;
+        }
+        if (result.plies.length > 0) {
           nextCache = {
             games: {
               ...nextCache.games,
-              [game.game_code]: { analyzedAt: Date.now(), plies },
+              [game.game_code]: {
+                analyzedAt: Date.now(),
+                plies: result.plies,
+                complete: result.complete,
+              },
             },
           };
           setCache(nextCache);

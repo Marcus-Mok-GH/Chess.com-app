@@ -19,10 +19,11 @@ describe('analyzeGamePositions', () => {
         results: batch.map((fen) => result(fen, Number(fen.slice(1)) * 10)),
       }));
 
-    const { scores, bestMoves } = await analyzeGamePositions(fens, { chunkSize: 2 });
+    const { scores, bestMoves, complete } = await analyzeGamePositions(fens, { chunkSize: 2 });
     expect(mockApi.getEngineEvaluations).toHaveBeenCalledTimes(3);
     expect(scores).toEqual([0, 10, 20, 30, 40]);
     expect(bestMoves[4]).toEqual({ bestMove: 'e2e4', bestSan: 'e4' });
+    expect(complete).toBe(true);
   });
 
   it('delivers progressive results and progress callbacks', async () => {
@@ -92,10 +93,11 @@ describe('analyzeGamePositions', () => {
       ],
     });
 
-    const { scores, bestMoves } = await analyzeGamePositions(fens, { allowPartial: true });
+    const { scores, bestMoves, complete } = await analyzeGamePositions(fens, { allowPartial: true });
     expect(scores).toEqual([30, null]);
     expect(bestMoves[0]).toEqual({ bestMove: 'e2e4', bestSan: 'e4' });
     expect(bestMoves[1]).toBe(null);
+    expect(complete).toBe(false);
   });
 
   it('retries 429 responses with backoff and succeeds', async () => {
