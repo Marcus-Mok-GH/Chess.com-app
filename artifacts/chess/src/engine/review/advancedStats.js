@@ -28,7 +28,7 @@ import {
  */
 
 /** Cache/storage shape version. Bump when the stored ply records change. */
-export const ADVANCED_STATS_VERSION = 1;
+export const ADVANCED_STATS_VERSION = 2;
 
 /** Phase ids, in the order chess.com lists them. */
 export const PHASES = ['openings', 'tactics', 'strategy', 'endgame'];

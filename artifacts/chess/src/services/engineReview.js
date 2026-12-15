@@ -16,10 +16,18 @@ import api from './api';
  * @param {boolean} [options.chess960=false] - The positions are from a chess960 game.
  * @param {(indexed: Array<{index: number, scoreCp: number|null, gameOver: boolean, bestMove: string|null, bestSan: string|null}>) => void} [options.onResults]
  * @param {(done: number, total: number) => void} [options.onProgress]
- * @returns {Promise<{ scores: Array<number|null>, bestMoves: Array<{bestMove: string|null, bestSan: string|null}> }>}
+ * @returns {Promise<{ scores: Array<number|null>, bestMoves: Array<{bestMove: string|null, bestSan: string|null}>, complete: boolean }>}
  */
 export async function analyzeGamePositions(fens, options = {}) {
-  const { chunkSize = 8, parallel = 2, chess960 = false, onResults, onProgress } = options;
+  const {
+    chunkSize = 8,
+    parallel = 2,
+    movetimeMs,
+    chess960 = false,
+    allowPartial = false,
+    onResults,
+    onProgress,
+  } = options;
   const scores = new Array(fens.length).fill(null);
   const bestMoves = new Array(fens.length).fill(null);
   const chunks = [];
@@ -29,6 +37,7 @@ export async function analyzeGamePositions(fens, options = {}) {
 
   let done = 0;
   let failed = null;
+  let complete = true;
 
   // The server returns 429 when the engine concurrency limit is reached;
   // that is transient, so retry it with backoff. Other statuses (e.g. 503
@@ -48,14 +57,18 @@ export async function analyzeGamePositions(fens, options = {}) {
   const runChunk = async (chunk) => {
     let completed = false;
     try {
-      const data = await fetchWithRetry({ fens: chunk.fens, chess960 });
+      const data = await fetchWithRetry({ fens: chunk.fens, movetimeMs, chess960 });
       // A 200 response can still carry per-position errors (e.g. engine
-      // failure or an exhausted time budget); treat those as a failed chunk.
+      // failure or an exhausted time budget). Game Review treats these as a
+      // failed chunk, while callers such as Advanced Stats can opt into
+      // retaining the positions that did succeed.
       const failedResult = (data.results || []).find((result) => result.error);
-      if (failedResult) throw new Error(failedResult.error);
+      if ((data.results || []).length !== chunk.fens.length || failedResult) complete = false;
+      if (failedResult && !allowPartial) throw new Error(failedResult.error);
       const indexed = [];
       (data.results || []).forEach((result, offset) => {
         const index = chunk.startIndex + offset;
+        if (result.error) return;
         // Game-over positions keep their known score (mated = -100000,
         // draw = 0) so the final move still gets classified; older backends
         // that send null there fall back to null too.
@@ -97,5 +110,5 @@ export async function analyzeGamePositions(fens, options = {}) {
     throw error;
   }
 
-  return { scores, bestMoves };
+  return { scores, bestMoves, complete };
 }
