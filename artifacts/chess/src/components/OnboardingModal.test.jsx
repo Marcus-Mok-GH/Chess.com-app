@@ -173,7 +173,7 @@ describe('OnboardingModal', () => {
 
     await waitFor(() => {
       const movingPawn = document.getElementById('chessboard-piece-wP-e2');
-      expect(movingPawn?.style.transition).toContain('300ms');
+      expect(movingPawn?.style.transition).toContain('600ms');
     });
   });
 

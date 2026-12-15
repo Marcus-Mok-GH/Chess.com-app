@@ -1,3 +1,7 @@
+[2026-12-15] - Make chess moves easier to follow
+
+- Doubled the shared chessboard's piece-transition duration from 300 ms to 600 ms, making piece movement more visible in regular games and the onboarding tutorial.
+
 [2026-12-15] - Use the regular-match board in the onboarding tutorial
 
 - Replaced the tutorial's hand-built Unicode board and separate beige/olive colors with the shared ChessBoard, default green square palette, and SVG pieces used in regular matches.

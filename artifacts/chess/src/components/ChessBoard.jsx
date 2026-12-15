@@ -129,7 +129,7 @@ function ChessBoard({
     boardOrientation,
     showNotation: showCoordinates,
     showAnimations,
-    animationDurationInMs: 300,
+    animationDurationInMs: 600,
     pieces: CUSTOM_PIECES,
     squareStyles: customSquareStyles,
     squareRenderer,
